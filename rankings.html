@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The People's Ranking — Vada Radar</title>
+  <meta name="description" content="Vouch for your favourite Mumbai vada pav stall. Live leaderboard, best-part highlights and short reviews from vada lovers.">
+  <meta name="theme-color" content="#f8efdc">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/bowlby-one.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="rankings.css">
+</head>
+<body id="top" class="rankings-page">
+
+  <!-- Shared vada pav glyph, used by the logo and footer brand -->
+  <svg class="svg-sprite" aria-hidden="true" focusable="false" width="0" height="0">
+    <symbol id="vada-glyph" viewBox="0 0 64 64">
+      <path d="M8 30 C8 16 18 7 32 7 C46 7 56 16 56 30 Z" fill="#F2BD4B" stroke="#1B1712" stroke-width="4" stroke-linejoin="round"/>
+      <g fill="#FFF8EA">
+        <ellipse cx="24" cy="18" rx="2.6" ry="1.4" transform="rotate(-24 24 18)"/>
+        <ellipse cx="36" cy="14" rx="2.6" ry="1.4" transform="rotate(18 36 14)"/>
+        <ellipse cx="44" cy="22" rx="2.4" ry="1.3" transform="rotate(34 44 22)"/>
+      </g>
+      <path d="M5 31 Q8 26 13 29 Q19 24 25 29 Q32 24 39 29 Q46 24 52 29 Q57 26 59 31 Q59 37 53 37 H11 Q5 37 5 31 Z" fill="#5B9B3D" stroke="#1B1712" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M9 40 Q13 35 18 39 Q23 35 28 39 Q33 35 38 39 Q43 35 48 39 Q53 35 55 40 Q57 45 53 49 Q49 53 43 51 Q37 55 31 51 Q25 55 19 51 Q13 53 9 49 Q5 45 9 40 Z" fill="#C65827" stroke="#1B1712" stroke-width="3.5" stroke-linejoin="round"/>
+      <g fill="#1B1712" opacity=".32">
+        <circle cx="22" cy="44" r="1.3"/><circle cx="35" cy="46" r="1.5"/><circle cx="44" cy="43" r="1.2"/>
+      </g>
+      <path d="M9 48 H55 Q58 48 58 52 Q58 58 51 58 H13 Q6 58 6 52 Q6 48 9 48 Z" fill="#F2BD4B" stroke="#1B1712" stroke-width="4" stroke-linejoin="round"/>
+    </symbol>
+  </svg>
+
+  <a class="skip-link" href="#board">Skip to the ranking board</a>
+
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track" id="tickerTrack">
+      <div class="ticker-group">
+        <span class="ticker-item">Live people's ranking</span>
+        <span class="ticker-item">One vouch per stall per device</span>
+        <span class="ticker-item">Vada, crust or chutney?</span>
+        <span class="ticker-item">No ads. No paid placement.</span>
+        <span class="ticker-item">Mumbai only</span>
+        <span class="ticker-item">Meter down. Vada up.</span>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="index.html" aria-label="Vada Radar home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64"><use href="#vada-glyph" width="64" height="64"></use></svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">VADA RADAR</span>
+          <span class="brand-sub">Mumbai • Meter down, vada up</span>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="index.html">The map</a>
+        <a href="rankings.html" aria-current="page">Rankings</a>
+        <a href="index.html#how">How it works</a>
+        <a href="index.html#about">The fine print</a>
+      </nav>
+
+      <a class="btn-mark" href="index.html#vada-map" aria-label="Open the vada map">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.4" fill="currentColor"/></svg>
+        <span class="mark-long">OPEN THE MAP</span>
+        <span class="mark-short">MAP</span>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============================== HERO ============================== -->
+    <section class="rank-hero" aria-labelledby="rank-title">
+      <div class="container">
+        <div class="rank-hero-grid">
+          <div class="rank-hero-copy">
+            <p class="eyebrow"><span class="eyebrow-dot"></span> THE PEOPLE'S RANKING</p>
+            <h1 id="rank-title">VOUCHED BY <mark class="rank-hl">MUMBAI.</mark></h1>
+            <p class="rank-lede">The city's vada pav leaderboard, updated live. Give a stall one vouch, tell us what makes it great, then watch who climbs.</p>
+            <p class="rank-hero-note">No sign-up. One vouch per stall per device. Reviews and best-part picks are welcome too.</p>
+          </div>
+
+          <aside class="live-card" aria-label="Live tally status">
+            <div class="live-card-top">
+              <span class="live-badge"><i class="live-dot" aria-hidden="true"></i> LIVE TALLY</span>
+              <span class="live-updated" id="rankUpdated">Connecting…</span>
+            </div>
+            <div class="live-stats">
+              <div class="live-stat">
+                <strong id="rankTotalVotes">—</strong>
+                <span>vouches</span>
+              </div>
+              <div class="live-stat">
+                <strong id="rankTotalReviews">—</strong>
+                <span>reviews</span>
+              </div>
+            </div>
+            <p class="live-note" id="liveNote">Counted on the server. No accounts, no emails, no ads.</p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Offline / server-needed notice -->
+    <section class="rank-offline-wrap" id="rankOfflineWrap" hidden>
+      <div class="container">
+        <div class="rank-offline" id="rankOffline" role="alert">
+          <span class="rank-offline-icon" aria-hidden="true">!</span>
+          <div class="rank-offline-copy">
+            <strong>The live tally is offline.</strong>
+            <p>This page needs the Vada Radar server to count vouches and save reviews. Run <code>bun server.js</code> in the project folder, then reload this page. The map works without it.</p>
+          </div>
+          <a class="btn btn-ghost" href="index.html">BACK TO THE MAP</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== PODIUM ============================== -->
+    <section class="podium-section" id="podiumSection" aria-labelledby="podium-title" hidden>
+      <div class="container">
+        <h2 class="visually-hidden" id="podium-title">Top three stalls</h2>
+        <div class="podium" id="podium"></div>
+      </div>
+    </section>
+
+    <!-- ============================== LEADERBOARD ============================== -->
+    <section class="board-section" id="board" aria-labelledby="board-title" hidden>
+      <div class="container">
+        <div class="board-head">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-dot teal"></span> ALL 33 HAND-PICKED STALLS</p>
+            <h2 id="board-title">THE FULL <mark class="hl-yellow">BOARD.</mark></h2>
+          </div>
+          <div class="board-tools">
+            <div class="rank-search-shell">
+              <svg class="rank-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="m16 16 4.5 4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+              <input id="rankSearch" type="search" placeholder="Search stall or area" autocomplete="off" spellcheck="false" aria-label="Search ranked stalls by name or area">
+            </div>
+            <span class="list-count" id="boardCount" aria-live="polite" aria-atomic="true">33 stalls</span>
+          </div>
+        </div>
+        <p class="board-note">Sorted by vouches. Ties sit in curated order. Zero-vouch stalls show “—”.</p>
+
+        <ol class="leaderboard" id="leaderboard" aria-label="Stalls ranked by vouches"></ol>
+
+        <div class="board-empty" id="boardEmpty" hidden>
+          <strong>No stalls match that search.</strong>
+          <p>Try another stall or area name.</p>
+          <button type="button" class="btn btn-ghost" data-action="clear-rank-search">CLEAR SEARCH</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== FAIRNESS ============================== -->
+    <section class="fair-section" aria-labelledby="fair-title">
+      <div class="container">
+        <div class="fair-card">
+          <div class="fair-head">
+            <p class="eyebrow"><span class="eyebrow-dot"></span> KEEPING IT FAIR</p>
+            <h2 id="fair-title">ONE VOUCH. ONE DEVICE. <mark class="hl-yellow">NO EASY SPAM.</mark></h2>
+          </div>
+          <div class="fair-grid">
+            <article>
+              <span class="fair-num">01</span>
+              <h3>Counted on the server.</h3>
+              <p>Your browser never sends a vote count. The server adds each vouch once and ties it to an anonymous, HttpOnly device token.</p>
+            </article>
+            <article>
+              <span class="fair-num">02</span>
+              <h3>Spam gets slowed down.</h3>
+              <p>One vouch per stall per device. Each network has daily caps on new devices, new vouches and new reviews, plus short-term rate limits.</p>
+            </article>
+            <article>
+              <span class="fair-num">03</span>
+              <h3>Reviews stay short and human.</h3>
+              <p>One review per stall per device, up to 280 characters, no links. Edit or delete yours anytime; report anyone else's. Names are optional.</p>
+            </article>
+          </div>
+          <p class="fair-foot">No system is perfect: someone with many devices and networks could still stuff the ballot. These limits stop casual spam and keep the board honest enough for a bit of Mumbai food gossip.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============================== FOOTER ============================== -->
+  <footer class="site-footer" id="about">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand brand-light" href="index.html" aria-label="Vada Radar home">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 64 64"><use href="#vada-glyph" width="64" height="64"></use></svg>
+            </span>
+            <span class="brand-text">
+              <span class="brand-name">VADA RADAR</span>
+              <span class="brand-sub">Mumbai • Meter down, vada up</span>
+            </span>
+          </a>
+          <p>A fun little locator and leaderboard for Mumbai's favourite snack. Built with hunger, not money.</p>
+          <a class="footer-mark" href="index.html">← Back to the map</a>
+        </div>
+
+        <div class="footer-col">
+          <h3>How the tally stays fair</h3>
+          <p>One vouch per stall per device, counted on the server. Each network has daily caps on new devices, new vouches and new reviews, plus short-term rate limits. Reviews are one per stall per device and can be edited, deleted or reported.</p>
+          <p>Names are optional. No sign-up, no email, no location tracking on this page.</p>
+        </div>
+
+        <div class="footer-col">
+          <h3>The fine print</h3>
+          <p>This is a fun poll of 33 hand-picked stalls, not a scientific survey. Rankings move as people vouch. Community pins live on the map page.</p>
+          <p>Curated from public food guides and listings, checked in December 2026. Pins and hours can change, so check before you travel.</p>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>Made with hunger. Not money.</span>
+        <span>No ads. No paid placement.</span>
+        <span>Vada Radar © 2026</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ============================== VOUCH DIALOG ============================== -->
+  <dialog class="rank-dialog" id="vouchDialog" aria-labelledby="vouchTitle">
+    <form class="rank-dialog-form" id="vouchForm" novalidate>
+      <div class="rank-dialog-head">
+        <div>
+          <p class="mini-label red" id="vouchKicker">VOUCH FOR THIS STALL</p>
+          <h2 id="vouchTitle">Stall name</h2>
+          <p class="rank-dialog-sub" id="vouchSub"></p>
+        </div>
+        <button type="button" class="icon-btn" id="vouchClose" aria-label="Close vouch form">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <fieldset class="tag-fieldset">
+        <legend class="field-label">What's the best part? <span class="opt">pick up to two · optional</span></legend>
+        <div class="tag-chips" id="vouchTags" role="group" aria-label="Best part of this stall"></div>
+        <p class="tag-hint" id="vouchHint" aria-live="polite">Pick up to two. Optional — a vouch still counts without them.</p>
+      </fieldset>
+
+      <p class="field-error rank-dialog-error" id="vouchError" role="alert"></p>
+
+      <div class="rank-dialog-foot">
+        <button type="button" class="link-danger rank-remove" id="vouchRemove" hidden>REMOVE VOUCH</button>
+        <span class="rank-dialog-spacer"></span>
+        <button type="button" class="btn btn-ghost" id="vouchCancel">CANCEL</button>
+        <button type="submit" class="btn btn-red" id="vouchSubmit">ADD MY VOUCH</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============================== REVIEW DIALOG ============================== -->
+  <dialog class="rank-dialog rank-dialog-wide" id="reviewDialog" aria-labelledby="reviewTitle">
+    <div class="rank-dialog-scroll">
+      <div class="rank-dialog-head">
+        <div>
+          <p class="mini-label red">SHORT REVIEWS</p>
+          <h2 id="reviewTitle">Stall name</h2>
+          <p class="rank-dialog-sub" id="reviewSub"></p>
+        </div>
+        <button type="button" class="icon-btn" id="reviewClose" aria-label="Close reviews">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <div class="review-tools">
+        <a class="review-dir" id="reviewDirections" href="#" target="_blank" rel="noopener noreferrer">GET DIRECTIONS →</a>
+        <span class="review-count" id="reviewCount">0 reviews</span>
+      </div>
+
+      <div class="review-list" id="reviewList" aria-live="polite"></div>
+
+      <form class="review-form" id="reviewForm" novalidate>
+        <h3 class="review-form-title" id="reviewFormTitle">Leave your take</h3>
+
+        <fieldset class="tag-fieldset">
+          <legend class="field-label">Best part <span class="opt">pick up to two · optional</span></legend>
+          <div class="tag-chips" id="reviewTags" role="group" aria-label="Best part of this stall"></div>
+          <p class="tag-hint" id="reviewTagHint" aria-live="polite">Pick up to two.</p>
+        </fieldset>
+
+        <div class="review-fields">
+          <div class="field">
+            <label class="field-label" for="reviewName">Your name or handle <span class="opt">optional</span></label>
+            <input id="reviewName" type="text" maxlength="24" autocomplete="nickname" placeholder="e.g. Patel">
+          </div>
+          <div class="field">
+            <label class="field-label" for="reviewText">Your take <span class="req" aria-hidden="true">*</span></label>
+            <textarea id="reviewText" rows="3" maxlength="280" placeholder="Short and sweet: what makes this one worth the queue?" required aria-describedby="reviewHint reviewError"></textarea>
+            <p class="review-hint" id="reviewHint">4–280 characters. No links or abuse. One review per stall per device.</p>
+          </div>
+        </div>
+
+        <p class="field-error rank-dialog-error" id="reviewError" role="alert"></p>
+
+        <div class="rank-dialog-foot">
+          <button type="button" class="link-danger rank-remove" id="reviewRemove" hidden>DELETE MY REVIEW</button>
+          <span class="rank-dialog-spacer"></span>
+          <button type="button" class="btn btn-ghost" id="reviewCancel">CANCEL</button>
+          <button type="submit" class="btn btn-red" id="reviewSubmit">POST REVIEW</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <p class="visually-hidden" id="rankAnnounce" role="status" aria-live="polite" aria-atomic="true"></p>
+
+  <script src="data.js"></script>
+  <script src="rankings.js"></script>
+</body>
+</html>

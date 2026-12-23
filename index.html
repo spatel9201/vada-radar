@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vada Radar — Find your nearest vada pav in Mumbai</title>
+  <meta name="description" content="A fun, free Mumbai vada pav locator. Find the nearest hand-picked stall, browse 33 favourites across the city, and pin your own discoveries.">
+  <meta name="theme-color" content="#f8efdc">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/bowlby-one.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/vendor/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body id="top">
+
+  <!-- Shared vada pav glyph, used by the logo, hero art, map pins and cards -->
+  <svg class="svg-sprite" aria-hidden="true" focusable="false" width="0" height="0">
+    <symbol id="vada-glyph" viewBox="0 0 64 64">
+      <path d="M8 30 C8 16 18 7 32 7 C46 7 56 16 56 30 Z" fill="#F2BD4B" stroke="#1B1712" stroke-width="4" stroke-linejoin="round"/>
+      <g fill="#FFF8EA">
+        <ellipse cx="24" cy="18" rx="2.6" ry="1.4" transform="rotate(-24 24 18)"/>
+        <ellipse cx="36" cy="14" rx="2.6" ry="1.4" transform="rotate(18 36 14)"/>
+        <ellipse cx="44" cy="22" rx="2.4" ry="1.3" transform="rotate(34 44 22)"/>
+      </g>
+      <path d="M5 31 Q8 26 13 29 Q19 24 25 29 Q32 24 39 29 Q46 24 52 29 Q57 26 59 31 Q59 37 53 37 H11 Q5 37 5 31 Z" fill="#5B9B3D" stroke="#1B1712" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M9 40 Q13 35 18 39 Q23 35 28 39 Q33 35 38 39 Q43 35 48 39 Q53 35 55 40 Q57 45 53 49 Q49 53 43 51 Q37 55 31 51 Q25 55 19 51 Q13 53 9 49 Q5 45 9 40 Z" fill="#C65827" stroke="#1B1712" stroke-width="3.5" stroke-linejoin="round"/>
+      <g fill="#1B1712" opacity=".32">
+        <circle cx="22" cy="44" r="1.3"/><circle cx="35" cy="46" r="1.5"/><circle cx="44" cy="43" r="1.2"/>
+      </g>
+      <path d="M9 48 H55 Q58 48 58 52 Q58 58 51 58 H13 Q6 58 6 52 Q6 48 9 48 Z" fill="#F2BD4B" stroke="#1B1712" stroke-width="4" stroke-linejoin="round"/>
+    </symbol>
+  </svg>
+
+  <a class="skip-link" href="#vada-map">Skip to the vada map</a>
+
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track" id="tickerTrack">
+      <div class="ticker-group">
+        <span class="ticker-item">Freshly fried</span>
+        <span class="ticker-item">Mumbai only</span>
+        <span class="ticker-item">33 hand-picked stalls</span>
+        <span class="ticker-item">No ads. No commission.</span>
+        <span class="ticker-item">Mark your own spot</span>
+        <span class="ticker-item">Meter down. Vada up.</span>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="#top" aria-label="Vada Radar home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64"><use href="#vada-glyph" width="64" height="64"></use></svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">VADA RADAR</span>
+          <span class="brand-sub">Mumbai • Meter down, vada up</span>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#vada-map">The map</a>
+        <a href="rankings.html">Rankings</a>
+        <a href="#how">How it works</a>
+        <a href="#about">The fine print</a>
+      </nav>
+
+      <button class="btn-mark js-open-mark" type="button" aria-label="Mark a vada pav spot on the map">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+        <span class="mark-long">MARK A SPOT</span>
+        <span class="mark-short">MARK</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============================== HERO ============================== -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="hero-kicker">
+            <span class="kicker-tag">MUMBAI'S VADA PAV LOCATOR</span>
+            <span class="kicker-meta">EST. SNACK O'CLOCK</span>
+          </p>
+
+          <h1 class="hero-title" id="hero-title">
+            <span class="hero-line line-1">HUNGRY?</span>
+            <span class="hero-line line-2">VADA PAV,</span>
+            <span class="hero-line line-3">FOUND.</span>
+          </h1>
+
+          <p class="hero-lede"><strong>33 hand-picked stalls across Mumbai.</strong> Hit the button, share your location, and we'll point you to the nearest hot one. No sign-up. No ads. No nonsense.</p>
+
+          <div class="hero-actions">
+            <button class="btn btn-red btn-hero js-find" type="button" data-from-hero="true" aria-label="Find me vada pav">
+              <span class="find-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 1.8v3M12 19.2v3M1.8 12h3M19.2 12h3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+              </span>
+              <span class="find-label"><span class="label-idle">FIND ME VADA PAV</span><span class="label-busy">SCANNING MUMBAI</span></span>
+              <span class="find-arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+            </button>
+            <a class="hero-link" href="#listCard">or browse the hit list
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+
+          <p class="trust-note">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="15.5" r="1.3" fill="currentColor"/></svg>
+            No sign-up. No tracking. Your location stays in your browser.
+          </p>
+
+          <div class="hero-stats" aria-label="Vada Radar at a glance">
+            <div class="stat"><strong data-count="stalls">33</strong><span>stalls</span></div>
+            <div class="stat"><strong data-count="areas">26</strong><span>neighbourhoods</span></div>
+            <div class="stat"><strong>0</strong><span>ads, ever</span></div>
+          </div>
+        </div>
+
+        <div class="hero-art" aria-hidden="true">
+          <svg class="hero-illustration" viewBox="0 0 560 540" role="img" aria-label="A yellow Mumbai auto rickshaw carrying a giant vada pav map pin">
+            <defs>
+              <pattern id="heroDots" width="13" height="13" patternUnits="userSpaceOnUse">
+                <circle cx="3" cy="3" r="1.8" fill="#1B1712"/>
+              </pattern>
+              <clipPath id="heroSunClip"><circle cx="282" cy="252" r="206"/></clipPath>
+            </defs>
+
+            <!-- halftone patches -->
+            <circle cx="48" cy="424" r="46" fill="url(#heroDots)" opacity=".45"/>
+            <circle cx="500" cy="88" r="56" fill="url(#heroDots)" opacity=".4"/>
+
+            <!-- big radar sun -->
+            <circle cx="282" cy="252" r="206" fill="#FFC533" stroke="#1B1712" stroke-width="4"/>
+            <g clip-path="url(#heroSunClip)">
+              <path d="M282 252 L448 102 A206 206 0 0 1 488 252 Z" fill="#0E6B62" opacity=".15"/>
+              <g class="hero-radar">
+                <circle cx="282" cy="252" r="154" fill="none" stroke="#D2331F" stroke-width="3" stroke-dasharray="2 13" stroke-linecap="round"/>
+                <circle cx="282" cy="252" r="98" fill="none" stroke="#1B1712" stroke-width="2.5" stroke-dasharray="2 10" stroke-linecap="round" opacity=".5"/>
+                <path d="M282 46V458M76 252H488" fill="none" stroke="#1B1712" stroke-width="2" stroke-dasharray="4 10" stroke-linecap="round" opacity=".22"/>
+              </g>
+            </g>
+
+            <!-- auto rickshaw -->
+            <g class="hero-rickshaw">
+              <ellipse cx="288" cy="472" rx="192" ry="15" fill="#1B1712" opacity=".18"/>
+
+              <g fill="none" stroke="#1B1712" stroke-width="4.5" stroke-linecap="round">
+                <path d="M46 350h58"/>
+                <path d="M28 386h42"/>
+                <path d="M62 421h34"/>
+              </g>
+
+              <!-- canopy -->
+              <path d="M138 322 L150 294 Q156 282 176 282 L334 282 Q354 282 363 299 L376 322 Z" fill="#1B1712" stroke="#1B1712" stroke-width="5" stroke-linejoin="round"/>
+              <path d="M162 296 H334" fill="none" stroke="#FFC533" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+
+              <!-- body -->
+              <path d="M134 336 Q134 318 154 318 H350 Q366 318 379 336 L420 382 Q435 396 432 414 Q430 430 410 432 H152 Q131 432 130 411 Z" fill="#FFC533" stroke="#1B1712" stroke-width="5" stroke-linejoin="round"/>
+
+              <!-- open cabin + seat -->
+              <path d="M158 338 Q158 330 166 330 H292 Q300 330 300 338 V392 Q300 400 292 400 H165 Q158 400 158 393 Z" fill="#FFF8EA" stroke="#1B1712" stroke-width="4"/>
+              <path d="M168 393 V362 Q168 350 180 350 H208 Q216 350 216 358 V393 Z" fill="#0E6B62" stroke="#1B1712" stroke-width="4" stroke-linejoin="round"/>
+              <path d="M183 354 V390" fill="none" stroke="#FFF8EA" stroke-width="2.5" stroke-linecap="round" opacity=".45"/>
+
+              <!-- windshield -->
+              <path d="M324 331 H350 Q360 331 367 340 L397 375 Q402 382 394 383 L326 383 Z" fill="#BFE6DF" stroke="#1B1712" stroke-width="4" stroke-linejoin="round"/>
+              <path d="M339 342 L375 374" fill="none" stroke="#FFF8EA" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+
+              <!-- headlight + number plate -->
+              <circle cx="411" cy="392" r="11" fill="#FFF8EA" stroke="#1B1712" stroke-width="4"/>
+              <circle cx="411" cy="392" r="3.6" fill="#FFC533" stroke="#1B1712" stroke-width="2"/>
+              <rect x="244" y="402" width="100" height="23" rx="5" fill="#FFF8EA" stroke="#1B1712" stroke-width="3.5"/>
+              <text x="294" y="418" text-anchor="middle" font-family="'Space Mono', monospace" font-weight="700" font-size="10.5" letter-spacing=".6" fill="#1B1712">VADA 01</text>
+
+              <!-- wheels -->
+              <g>
+                <circle cx="202" cy="438" r="33" fill="#1B1712"/>
+                <circle cx="202" cy="438" r="16" fill="#FFF8EA" stroke="#FFC533" stroke-width="4"/>
+                <circle cx="202" cy="438" r="5" fill="#1B1712"/>
+                <circle cx="390" cy="438" r="33" fill="#1B1712"/>
+                <circle cx="390" cy="438" r="16" fill="#FFF8EA" stroke="#FFC533" stroke-width="4"/>
+                <circle cx="390" cy="438" r="5" fill="#1B1712"/>
+              </g>
+            </g>
+
+            <!-- giant vada pav pin -->
+            <g class="hero-pin">
+              <ellipse cx="282" cy="304" rx="30" ry="6" fill="#1B1712" opacity=".18"/>
+              <path d="M282 58 C216 58 164 108 164 176 C164 244 282 302 282 302 C282 302 400 244 400 176 C400 108 348 58 282 58 Z" fill="#D2331F" stroke="#1B1712" stroke-width="5" stroke-linejoin="round"/>
+              <path d="M190 146 C197 111 223 85 253 79" fill="none" stroke="#FFF8EA" stroke-width="6" stroke-linecap="round" opacity=".5"/>
+              <circle cx="282" cy="166" r="82" fill="#FFF8EA" stroke="#1B1712" stroke-width="5"/>
+              <use href="#vada-glyph" x="210" y="95" width="144" height="144"></use>
+            </g>
+
+            <!-- circular sticker -->
+            <g transform="translate(82 86) rotate(-9)">
+              <circle cx="5" cy="5" r="60" fill="#1B1712"/>
+              <circle r="60" fill="#D2331F" stroke="#1B1712" stroke-width="4"/>
+              <circle r="51" fill="none" stroke="#FFF8EA" stroke-width="1.5" stroke-dasharray="2.5 4"/>
+              <text x="0" y="-16" text-anchor="middle" font-family="'Bowlby One', sans-serif" font-size="15" fill="#FFF8EA">NO ADS.</text>
+              <text x="0" y="2" text-anchor="middle" font-family="'Bowlby One', sans-serif" font-size="15" fill="#FFF8EA">NO FUSS.</text>
+              <text x="0" y="21" text-anchor="middle" font-family="'Space Mono', monospace" font-weight="700" font-size="8" letter-spacing=".5" fill="#FFC533">JUST VADA PAV.</text>
+            </g>
+
+            <!-- ticket -->
+            <g transform="translate(364 424) rotate(4)">
+              <rect x="5" y="5" width="166" height="80" rx="11" fill="#1B1712"/>
+              <rect width="166" height="80" rx="11" fill="#FFF8EA" stroke="#1B1712" stroke-width="3.5"/>
+              <text x="13" y="22" font-family="'Space Mono', monospace" font-weight="700" font-size="9.5" letter-spacing="1.1" fill="#D2331F">METER DOWN.</text>
+              <text x="13" y="48" font-family="'Bowlby One', sans-serif" font-size="22" fill="#1B1712">VADA UP.</text>
+              <line x1="13" y1="59" x2="153" y2="59" stroke="#1B1712" stroke-width="2" stroke-dasharray="3 4"/>
+              <text x="13" y="73" font-family="'Space Mono', monospace" font-weight="700" font-size="7.6" letter-spacing=".7" fill="#1B1712">MUMBAI • ALL DAY</text>
+              <g fill="none" stroke="#1B1712" stroke-width="2">
+                <path d="M128 65v11M133 65v11M138 65v11M146 65v11"/>
+              </g>
+            </g>
+
+            <!-- sparkles -->
+            <path d="M470 52 L476 70 L494 76 L476 82 L470 100 L464 82 L446 76 L464 70 Z" fill="#FFF8EA" stroke="#1B1712" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M522 268 L525 280 L537 283 L525 286 L522 298 L519 286 L507 283 L519 280 Z" fill="#FFC533" stroke="#1B1712" stroke-width="3" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== MAP + LIST ============================== -->
+    <section class="explorer-section" id="vada-map" aria-labelledby="explorer-title">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-dot"></span> THE VADA MAP</p>
+            <h2 id="explorer-title">FIND YOUR <mark class="hl-yellow">NEAREST VADA.</mark></h2>
+          </div>
+          <div class="section-aside">
+            <p>Use the map, pick a landmark, or hit the big red button. Then go get the good stuff.</p>
+            <button class="btn-mark js-open-mark" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+              MARK A SPOT
+            </button>
+          </div>
+        </div>
+
+        <div class="explorer" id="explorer">
+          <!-- locate card -->
+          <div class="finder-card" id="finderCard">
+            <div class="finder-top">
+              <span class="mini-label">STEP 01 / GET LOCATED</span>
+              <span class="finder-chip"><i class="live-dot" aria-hidden="true"></i> GPS or landmark</span>
+            </div>
+
+            <button class="btn btn-red btn-find js-find" id="findBtn" type="button" aria-label="Find me vada pav">
+              <span class="find-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 1.8v3M12 19.2v3M1.8 12h3M19.2 12h3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+              </span>
+              <span class="find-label"><span class="label-idle">FIND ME VADA PAV</span><span class="label-busy">SCANNING MUMBAI</span></span>
+              <span class="find-arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+            </button>
+
+            <p class="status" id="status" role="status" aria-live="polite" data-tone="idle">Tap once. Allow location. We'll do the rest.</p>
+
+            <div class="landmark-row" id="landmarkRow">
+              <label class="mini-label" for="landmarkSelect">NO GPS? START FROM A LANDMARK</label>
+              <div class="select-shell">
+                <select id="landmarkSelect" aria-describedby="status">
+                  <option value="">Pick a landmark...</option>
+                </select>
+                <svg class="select-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- map + result ticket -->
+          <div class="map-wrap" id="mapWrap">
+            <div class="map-card" id="mapCard">
+              <div id="map" role="region" aria-label="Interactive map of vada pav stalls across Mumbai"></div>
+
+              <div class="map-meta" id="mapMeta">33 CURATED SPOTS</div>
+
+              <div class="map-legend" aria-hidden="true">
+                <span class="legend-item"><i class="legend-dot curated"></i>Curated</span>
+                <span class="legend-item"><i class="legend-dot community"></i>Community</span>
+              </div>
+
+              <div class="map-controls" role="group" aria-label="Map controls">
+                <button type="button" class="map-ctrl" id="zoomIn" aria-label="Zoom in" title="Zoom in">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+                </button>
+                <button type="button" class="map-ctrl" id="zoomOut" aria-label="Zoom out" title="Zoom out">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+                </button>
+                <button type="button" class="map-ctrl" id="fitAll" aria-label="Show all stalls" title="Show all stalls">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              </div>
+
+              <div class="map-hint" aria-hidden="true">TAP A PIN TO PEEK</div>
+            </div>
+
+            <article class="result-card" id="resultCard" tabindex="-1" aria-label="Selected vada pav stall">
+              <div class="result-empty" id="resultEmpty">
+                <span class="empty-icon" aria-hidden="true">
+                  <svg viewBox="0 0 64 64"><use href="#vada-glyph" width="64" height="64"></use></svg>
+                </span>
+                <div>
+                  <p class="mini-label red">AWAITING HUNGER SIGNAL</p>
+                  <h3>Your next vada pav is closer than you think.</h3>
+                  <p>Hit the button or pick a landmark. We'll rank every stall by distance.</p>
+                </div>
+              </div>
+              <div class="result-body" id="resultBody" hidden aria-live="polite" aria-atomic="true"></div>
+            </article>
+          </div>
+
+          <!-- hit list -->
+          <div class="list-card" id="listCard">
+            <div class="list-head">
+              <div class="list-top">
+                <div>
+                  <p class="mini-label">THE HIT LIST</p>
+                  <h3 id="listHeading">Pick your next vada</h3>
+                </div>
+                <button class="btn-mini" id="surpriseBtn" type="button" title="Pick a random stall">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>SURPRISE ME</span>
+                </button>
+              </div>
+              <div class="search-row">
+                <div class="search-shell">
+                  <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="m16 16 4.5 4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+                  <input id="searchInput" type="search" placeholder="Search stall, area or must-try" autocomplete="off" spellcheck="false" aria-label="Search stalls by name, area or must-try">
+                  <button type="button" class="clear-btn" id="clearSearch" aria-label="Clear search" hidden>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
+                  </button>
+                </div>
+                <span class="list-count" id="listCount" aria-live="polite" aria-atomic="true">33 spots</span>
+              </div>
+            </div>
+
+            <div class="hit-scroll" id="hitScroll">
+              <div class="hit-list" id="hitList"></div>
+            </div>
+
+            <div class="list-foot">
+              <span>Found a gem we missed?</span>
+              <button type="button" class="link-btn js-open-mark">+ MARK IT</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== RANKINGS PROMO ============================== -->
+    <section class="rank-promo" aria-labelledby="rank-promo-title">
+      <div class="container">
+        <a class="rank-promo-card" href="rankings.html">
+          <span class="rank-promo-badge"><i class="live-dot" aria-hidden="true"></i> LIVE TALLY</span>
+          <span class="rank-promo-copy">
+            <strong id="rank-promo-title">THE PEOPLE'S RANKING.</strong>
+            Vouch for your favourite and say what's best: the vada, the crust, or that chutney.
+          </span>
+          <span class="rank-promo-link">SEE THE BOARD <span aria-hidden="true">→</span></span>
+        </a>
+      </div>
+    </section>
+
+    <!-- ============================== HOW IT WORKS ============================== -->
+    <section class="how-section" id="how" aria-labelledby="how-title">
+      <div class="container">
+        <div class="how-head">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-dot teal"></span> ZERO FINE PRINT</p>
+            <h2 id="how-title">HOW IT WORKS.</h2>
+          </div>
+          <p class="how-lede">Three steps between you and a hot vada pav. No account, no ads, no paid rankings.</p>
+        </div>
+
+        <div class="steps">
+          <article class="step-card">
+            <div class="step-top">
+              <span class="step-num red">01</span>
+              <span class="step-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1.8v3M12 19.2v3M1.8 12h3M19.2 12h3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+              </span>
+            </div>
+            <h3>Hit the button.</h3>
+            <p>Allow location once. We use it inside your browser to sort stalls by distance. It never leaves your device.</p>
+          </article>
+
+          <article class="step-card">
+            <div class="step-top">
+              <span class="step-num yellow">02</span>
+              <span class="step-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.6" fill="currentColor"/></svg>
+              </span>
+            </div>
+            <h3>Pick your vada.</h3>
+            <p>Tap any pin or list item to see what it is known for, then open Google Maps for turn-by-turn directions.</p>
+          </article>
+
+          <article class="step-card">
+            <div class="step-top">
+              <span class="step-num teal">03</span>
+              <span class="step-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 4"/></svg>
+              </span>
+            </div>
+            <h3>Mark your own.</h3>
+            <p>Know a stall we missed? Drop a pin, add a line about it, and share the link with your fellow vada lovers.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== PROMISE ============================== -->
+    <section class="promise" aria-labelledby="promise-title">
+      <div class="container promise-inner">
+        <p class="promise-eyebrow">THE VADA RADAR PROMISE</p>
+        <h2 class="promise-big" id="promise-title">NO ADS. NO PAID <span class="promise-outline">PLACEMENTS.</span><br>JUST <span class="promise-yellow">VADA PAV.</span></h2>
+        <p class="promise-copy">This is a passion project, not a business. Every stall on the curated list earned its spot through word of mouth, and every community pin is yours. No one paid to be here.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============================== FOOTER ============================== -->
+  <footer class="site-footer" id="about">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand brand-light" href="#top" aria-label="Vada Radar home">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 64 64"><use href="#vada-glyph" width="64" height="64"></use></svg>
+            </span>
+            <span class="brand-text">
+              <span class="brand-name">VADA RADAR</span>
+              <span class="brand-sub">Mumbai • Meter down, vada up</span>
+            </span>
+          </a>
+          <p>A fun little locator for Mumbai's favourite snack. Built with hunger, not money.</p>
+          <button class="footer-mark js-open-mark" type="button">+ Mark a spot</button>
+        </div>
+
+        <div class="footer-col">
+          <h3>The fine print</h3>
+          <p>This is a hand-picked list of famous stalls, not every vada pav in Mumbai. Pins are approximate and hours can change, so check before you travel.</p>
+          <p>Community pins are saved only in this browser. Use “Share pin” to send one to a friend. Your location is never sent to us.</p>
+        </div>
+
+        <div class="footer-col">
+          <h3>Sources &amp; thanks</h3>
+          <p>Curated from public food guides and listings, checked in December 2026.</p>
+          <ul class="source-list">
+            <li><a href="https://www.timeout.com/mumbai/restaurants/best-vada-pav" target="_blank" rel="noopener noreferrer">Time Out Mumbai</a></li>
+            <li><a href="https://exploringmumbai.com/blog/best-vada-pav-in-mumbai" target="_blank" rel="noopener noreferrer">Exploring Mumbai</a></li>
+            <li><a href="https://musteatlist.com/mumbai/vada-pav" target="_blank" rel="noopener noreferrer">MustEatList</a></li>
+            <li><a href="https://www.cntraveller.in/story/best-vada-pav-in-mumbai-as-picked-by-the-citys-top-foodies-ashok-kirti-college-dadar" target="_blank" rel="noopener noreferrer">Condé Nast Traveller India</a></li>
+            <li>Public Google Maps listings</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>Made with hunger. Not money.</span>
+        <span>Map tiles © OpenStreetMap contributors</span>
+        <span>Vada Radar © 2026</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ============================== MARK A SPOT DIALOG ============================== -->
+  <dialog class="spot-dialog" id="spotDialog" aria-labelledby="dialogTitle">
+    <div class="modal-head">
+      <div>
+        <p class="mini-label red">COMMUNITY PIN</p>
+        <h2 id="dialogTitle">MARK A SPOT.</h2>
+        <p class="modal-sub">Found a gem that's not on our map? Drop a pin and put it on the radar.</p>
+      </div>
+      <button type="button" class="icon-btn" id="closeDialog" aria-label="Close mark a spot form">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <form class="spot-form" id="spotForm" novalidate>
+      <div class="form-fields">
+        <div class="field" id="fieldName">
+          <label class="field-label" for="spotName">Stall name <span class="req" aria-hidden="true">*</span></label>
+          <input id="spotName" name="name" type="text" maxlength="48" placeholder="e.g. Kaka's Vada Pav" autocomplete="off" aria-describedby="errName" required>
+          <p class="field-error" id="errName"></p>
+        </div>
+
+        <div class="field" id="fieldArea">
+          <label class="field-label" for="spotArea">Area or landmark <span class="req" aria-hidden="true">*</span></label>
+          <input id="spotArea" name="area" type="text" maxlength="64" placeholder="e.g. Outside Matunga station (East)" autocomplete="off" aria-describedby="errArea" required>
+          <p class="field-error" id="errArea"></p>
+        </div>
+
+        <div class="field" id="fieldNote">
+          <label class="field-label" for="spotNote">What's good about it? <span class="opt">optional</span></label>
+          <textarea id="spotNote" name="note" rows="2" maxlength="140" placeholder="One line: crisp vada, fiery chutney, worth the queue..." aria-describedby="errNote"></textarea>
+          <p class="field-error" id="errNote"></p>
+        </div>
+
+        <div class="field" id="fieldAddedBy">
+          <label class="field-label" for="spotAddedBy">Your name or handle <span class="opt">optional</span></label>
+          <input id="spotAddedBy" name="addedBy" type="text" maxlength="24" placeholder="So we can say who pinned it" autocomplete="off" aria-describedby="errAddedBy">
+          <p class="field-error" id="errAddedBy"></p>
+        </div>
+      </div>
+
+      <div class="picker-col">
+        <div class="picker-head">
+          <span class="field-label">Drop the pin <span class="req" aria-hidden="true">*</span></span>
+          <button type="button" class="mini-action" id="pickerLocate">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+            <span>USE MY LOCATION</span>
+          </button>
+        </div>
+        <div class="picker-map-shell" id="pickerShell">
+          <div id="pickerMap" role="region" aria-label="Mini map for choosing the vada pav stall location. Use arrow keys to pan and press Enter to drop the pin at the centre."></div>
+        </div>
+        <p class="picker-status" id="pickerStatus" role="status" aria-live="polite" data-tone="idle">Tap the map or drag the pin to mark the stall.</p>
+      </div>
+
+      <div class="modal-foot">
+        <p class="modal-privacy">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>
+          Pins are saved in this browser only. Share the link to send one to a friend.
+        </p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="cancelDialog">CANCEL</button>
+          <button type="submit" class="btn btn-red" id="submitSpot">PIN IT TO THE MAP</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="assets/vendor/leaflet.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

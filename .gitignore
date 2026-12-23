@@ -1,0 +1,5 @@
+# Runtime files
+vada-radar.sqlite
+vada-radar.sqlite-*
+*.sqlite
+*.sqlite-*
