@@ -5,6 +5,10 @@ A fun Mumbai vada pav locator and the live **People's Ranking** board.
 - **Map page** (`index.html`): 33 hand-picked stalls, landmarks, GPS nearest-stall, search, and your own community pins saved in this browser.
 - **Rankings page** (`rankings.html`): live votes ("vouches"), best-part highlights (the vada, crust, dry garlic chutney, green chutney, sweet chutney, paisa vasool), and short reviews.
 
+## Try it online
+
+The map page is live on GitHub Pages: <https://spatel9201.github.io/vada-radar/>. GitHub Pages only serves static files, so the rankings page shows a "needs the live server" notice there. Run the server below for the full map and live rankings.
+
 ## Run it
 
 Needs [Bun](https://bun.sh) (tested on 1.4) — no npm packages.

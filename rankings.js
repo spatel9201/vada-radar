@@ -232,7 +232,7 @@
   function refresh(opts) {
     opts = opts || {};
     var id = ++requestSeq;
-    return apiRequest("GET", "/api/rankings")
+    return apiRequest("GET", "api/rankings")
       .then(function (data) {
         if (id < appliedSeq) return;
         appliedSeq = id;
@@ -763,7 +763,7 @@
     setFormBusy(vouchForm, true);
 
     var id = ++requestSeq;
-    apiRequest("POST", "/api/vote", { stallId: stallId, tags: tags })
+    apiRequest("POST", "api/vote", { stallId: stallId, tags: tags })
       .then(function (data) {
         applyWriteSnapshot(data, id);
         c.busy = false;
@@ -788,7 +788,7 @@
     setFormBusy(vouchForm, true);
 
     var id = ++requestSeq;
-    apiRequest("DELETE", "/api/vote?stallId=" + encodeURIComponent(stallId))
+    apiRequest("DELETE", "api/vote?stallId=" + encodeURIComponent(stallId))
       .then(function (data) {
         applyWriteSnapshot(data, id);
         c.busy = false;
@@ -921,7 +921,7 @@
     setFormBusy(reviewForm, true);
 
     var id = ++requestSeq;
-    apiRequest("POST", "/api/review", { stallId: stallId, name: name, text: text, tags: c.selected.slice() })
+    apiRequest("POST", "api/review", { stallId: stallId, name: name, text: text, tags: c.selected.slice() })
       .then(function (data) {
         applyWriteSnapshot(data, id);
         c.busy = false;
@@ -953,7 +953,7 @@
     setFormBusy(reviewForm, true);
 
     var id = ++requestSeq;
-    apiRequest("DELETE", "/api/review?stallId=" + encodeURIComponent(stallId))
+    apiRequest("DELETE", "api/review?stallId=" + encodeURIComponent(stallId))
       .then(function (data) {
         applyWriteSnapshot(data, id);
         c.busy = false;
@@ -978,7 +978,7 @@
     button.setAttribute("aria-disabled", "true");
     button.textContent = "SENDING…";
     var id = ++requestSeq;
-    apiRequest("POST", "/api/review/report", { reviewId: reviewId })
+    apiRequest("POST", "api/review/report", { reviewId: reviewId })
       .then(function (data) {
         button.removeAttribute("data-busy");
         button.setAttribute("data-reported", "1");
