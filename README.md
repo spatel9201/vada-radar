@@ -7,7 +7,7 @@ A fun Mumbai vada pav locator and the live **People's Ranking** board.
 
 ## Try it online
 
-The map page is live on GitHub Pages: <https://spatel9201.github.io/vada-radar/>. GitHub Pages only serves static files, so the rankings page shows a "needs the live server" notice there. Run the server below for the full map and live rankings.
+The map is live on GitHub Pages at <https://spatel9201.github.io/vada-radar/>. GitHub Pages only serves static files, so the rankings page at <https://spatel9201.github.io/vada-radar/rankings.html> shows "The live tally is offline." Run the server below for the full map and live rankings.
 
 ## Run it
 

@@ -45,6 +45,8 @@
   var rankTotalVotes = $("rankTotalVotes");
   var rankTotalReviews = $("rankTotalReviews");
   var liveNote = $("liveNote");
+  var liveBadge = $("liveBadge");
+  var liveBadgeText = $("liveBadgeText");
   var rankOfflineWrap = $("rankOfflineWrap");
   var podiumSection = $("podiumSection");
   var podium = $("podium");
@@ -98,6 +100,7 @@
   var requestSeq = 0;
   var lastReceivedAt = 0;
   var pollPaused = false;
+  var offline = false;
   var lastSignature = "";
   var toastTimer = null;
   var state = { query: "" };
@@ -251,6 +254,11 @@
     }
   }
 
+  function setOfflineBadge(isOffline) {
+    if (liveBadge) liveBadge.classList.toggle("is-offline", isOffline);
+    if (liveBadgeText) liveBadgeText.textContent = isOffline ? "TALLY OFFLINE" : "LIVE TALLY";
+  }
+
   function handleFetchFailure() {
     if (snapshot) {
       pollPaused = true;
@@ -258,6 +266,10 @@
       if (liveNote) liveNote.textContent = "Live updates paused. Retrying in a few seconds…";
       return;
     }
+    /* No server has answered yet (for example on a static host). Stop the
+       15-second poll and wait for the online event or a page reload. */
+    offline = true;
+    setOfflineBadge(true);
     if (rankOfflineWrap) rankOfflineWrap.hidden = false;
     if (podiumSection) podiumSection.hidden = true;
     if (boardSection) boardSection.hidden = true;
@@ -301,7 +313,9 @@
     var sameAsLast = !!previous && lastSignature === snapshotSignature(data);
     snapshot = data;
     pollPaused = false;
+    offline = false;
     lastReceivedAt = Date.now();
+    setOfflineBadge(false);
 
     if (rankOfflineWrap) rankOfflineWrap.hidden = true;
     if (podiumSection) podiumSection.hidden = false;
@@ -1073,7 +1087,7 @@
     }
 
     document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState === "visible") refresh({ live: !!snapshot });
+      if (document.visibilityState === "visible" && !offline) refresh({ live: !!snapshot });
     });
     window.addEventListener("online", function () {
       refresh({ live: !!snapshot });
@@ -1090,7 +1104,7 @@
     bindEvents();
     refresh({ live: false });
     window.setInterval(function () {
-      if (document.visibilityState === "visible") refresh({ live: true });
+      if (!offline && document.visibilityState === "visible") refresh({ live: true });
     }, POLL_MS);
     window.setInterval(renderUpdatedLabel, 10000);
   }

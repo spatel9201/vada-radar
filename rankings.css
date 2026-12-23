@@ -106,6 +106,13 @@
 .live-badge .live-dot {
   background: #27c26c;
 }
+.live-badge.is-offline {
+  background: #463b2e;
+  color: var(--paper-2);
+}
+.live-badge.is-offline .live-dot {
+  background: #e07a3f;
+}
 .live-updated {
   font-family: var(--font-mono);
   font-size: 8.5px;
