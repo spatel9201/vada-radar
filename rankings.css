@@ -913,10 +913,6 @@
   line-height: 1.45;
   color: var(--ink-soft);
 }
-.tag-hint.is-warn {
-  color: var(--red-dark);
-  font-weight: 600;
-}
 .rank-dialog-error {
   margin: 0;
   color: var(--red-dark);

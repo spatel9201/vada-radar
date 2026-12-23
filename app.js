@@ -19,7 +19,6 @@
   var MAX_NOTE = 180;
   var MAX_BY = 24;
 
-  var PLUS_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>';
   var PIN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.4" fill="currentColor"/></svg>';
   var CHEVRON_SVG = '<svg class="hit-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -159,6 +158,9 @@
   var pickerShell = $("pickerShell");
   var pickerStatus = $("pickerStatus");
   var pickerLocateBtn = $("pickerLocate");
+  var pickerZoomInBtn = $("pickerZoomIn");
+  var pickerZoomOutBtn = $("pickerZoomOut");
+  var pickerResetBtn = $("pickerResetView");
   var findButtons = Array.prototype.slice.call(document.querySelectorAll(".js-find"));
 
   /* ------------------------------------------------------------------------
@@ -412,7 +414,7 @@
 
   function stallIcon(spot, extraClass) {
     var community = !!spot.community;
-    var glyph = community ? PLUS_SVG : '<svg viewBox="0 0 64 64" aria-hidden="true"><use href="#vada-glyph" width="64" height="64"></use></svg>';
+    var glyph = '<svg viewBox="0 0 64 64" aria-hidden="true"><use href="#vada-glyph" width="64" height="64"></use></svg>';
     var className = "stall-marker" + (community ? " is-community" : "") + (extraClass ? " " + extraClass : "");
     return L.divIcon({
       className: className,
@@ -1092,8 +1094,8 @@
     pickerMap = L.map(el, {
       zoomControl: false,
       minZoom: 10,
-      maxZoom: 18,
-      scrollWheelZoom: false,
+      maxZoom: 19,
+      scrollWheelZoom: true,
       maxBounds: mapMaxBounds,
       maxBoundsViscosity: 0.8
     });
@@ -1104,6 +1106,30 @@
       setPickerPin(event.latlng.lat, event.latlng.lng, { fromLocate: false });
     });
     if (el.setAttribute) el.setAttribute("aria-describedby", "pickerStatus");
+
+    function syncPickerZoomButtons() {
+      if (!pickerMap) return;
+      var zoom = pickerMap.getZoom();
+      if (pickerZoomInBtn) pickerZoomInBtn.disabled = zoom >= pickerMap.getMaxZoom();
+      if (pickerZoomOutBtn) pickerZoomOutBtn.disabled = zoom <= pickerMap.getMinZoom();
+    }
+    if (pickerZoomInBtn) {
+      pickerZoomInBtn.addEventListener("click", function () {
+        if (pickerMap) pickerMap.zoomIn(1, { animate: motionOK });
+      });
+    }
+    if (pickerZoomOutBtn) {
+      pickerZoomOutBtn.addEventListener("click", function () {
+        if (pickerMap) pickerMap.zoomOut(1, { animate: motionOK });
+      });
+    }
+    if (pickerResetBtn) {
+      pickerResetBtn.addEventListener("click", function () {
+        if (pickerMap) pickerMap.setView([DATA.center.lat, DATA.center.lng], 11, { animate: false });
+      });
+    }
+    pickerMap.on("zoomend", syncPickerZoomButtons);
+    syncPickerZoomButtons();
 
     // Keyboard pin placement: arrow keys pan the mini map, Enter/Space drops the pin at its centre.
     el.addEventListener("keydown", function (event) {
@@ -1116,7 +1142,7 @@
     });
     el.addEventListener("focus", function () {
       if (!pickerTouched) {
-        setPickerStatus("Arrow keys pan the map. Press Enter to drop the pin at the centre.", "idle");
+        setPickerStatus("Arrow keys pan the map. Press + or \u2212 to zoom. Press Enter to drop the pin at the centre.", "idle");
       }
     });
   }
@@ -1157,7 +1183,7 @@
 
     if (!pickerMarker) {
       pickerMarker = L.marker([roundedLat, roundedLng], {
-        icon: stallIcon({ community: false }, "is-picker"),
+        icon: stallIcon({ community: true }, "is-picker"),
         draggable: true,
         keyboard: false,
         zIndexOffset: 1200,
@@ -1174,7 +1200,7 @@
 
     pickerShell.classList.remove("has-error");
     var prefix = opts.fromLocate ? "Pin placed at your location: " : "Pin dropped at ";
-    setPickerStatus(prefix + roundedLat.toFixed(5) + ", " + roundedLng.toFixed(5) + ". Drag it to fine-tune.", "ok");
+    setPickerStatus(prefix + roundedLat.toFixed(5) + ", " + roundedLng.toFixed(5) + ". Drag it to fine-tune, or zoom in for the exact spot.", "ok");
     return true;
   }
 
@@ -1195,7 +1221,7 @@
       pickerMap.removeLayer(pickerMarker);
     }
     pickerMarker = null;
-    setPickerStatus("Tap the map or drag the pin to mark the stall.", "idle");
+    setPickerStatus("Tap the map to drop a pin. Use + / \u2212, scroll or pinch to zoom in close.", "idle");
   }
 
   function openDialog() {

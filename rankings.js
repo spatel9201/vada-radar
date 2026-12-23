@@ -22,7 +22,6 @@
     STALL_ORDER[stall.id] = index;
   });
 
-  var MAX_TAGS = 2;
   var MIN_REVIEW = 4;
   var MAX_REVIEW = 280;
   var MAX_NAME = 24;
@@ -696,16 +695,13 @@
 
   function updateTagHint(hintEl, selected, kind) {
     if (!hintEl) return;
-    hintEl.classList.remove("is-warn");
     if (!selected.length) {
       hintEl.textContent =
         kind === "review"
-          ? "Pick up to two. Optional."
-          : "Pick up to two. Optional — a vouch still counts without them.";
-    } else if (selected.length === 1) {
-      hintEl.textContent = "One picked. Add one more, or save.";
+          ? "Pick any that apply. Optional."
+          : "Pick any that apply. Optional — a vouch still counts without them.";
     } else {
-      hintEl.textContent = "Two picked. That's the max.";
+      hintEl.textContent = plural(selected.length, "pick", "picks") + " selected. Tap a chip to change it.";
     }
   }
 
@@ -716,17 +712,8 @@
     var container = kind === "vouch" ? vouchTags : reviewTags;
     var hint = kind === "vouch" ? vouchHint : reviewTagHint;
     var index = c.selected.indexOf(tagId);
-    if (index !== -1) {
-      c.selected.splice(index, 1);
-    } else if (c.selected.length >= MAX_TAGS) {
-      if (hint) {
-        hint.classList.add("is-warn");
-        hint.textContent = "Two is the max. Untick one first.";
-      }
-      return;
-    } else {
-      c.selected.push(tagId);
-    }
+    if (index !== -1) c.selected.splice(index, 1);
+    else c.selected.push(tagId);
     syncChips(container, c.selected);
     updateTagHint(hint, c.selected, kind);
   }

@@ -2,8 +2,8 @@
 
 A fun Mumbai vada pav locator and the live **People's Ranking** board.
 
-- **Map page** (`index.html`): 33 hand-picked stalls, landmarks, GPS nearest-stall, search, and your own community pins saved in this browser.
-- **Rankings page** (`rankings.html`): live votes ("vouches"), best-part highlights (the vada, crust, dry garlic chutney, green chutney, sweet chutney, paisa vasool), and short reviews.
+- **Map page** (`index.html`): 33 hand-picked stalls, landmarks, GPS nearest-stall, search, and your own community pins saved in this browser. The pin picker has + / − and reset controls (plus wheel and pinch zoom) so you can mark an exact spot without location access.
+- **Rankings page** (`rankings.html`): live votes ("vouches"), best-part highlights (the vada, crust, dry garlic chutney, green chutney, sweet chutney, paisa vasool), and short reviews. Pick as many best-part tags as fit — no two-tag limit.
 
 ## Try it online
 
@@ -43,7 +43,7 @@ Static file serving is an allowlist: only the seven site files (`index.html`, `r
 
 - **Server-counted.** The browser never sends a count. Counts are added and returned by `server.js` from SQLite.
 - **One vouch per stall per device.** A random token lives in an `HttpOnly`, `SameSite=Lax` cookie; the database stores only its SHA-256 hash. Re-vouching edits the same row. One review per stall per device too (edit or delete it anytime).
-- **Best-part highlights count people, not clicks.** A voter who picks the same tag in both a vouch and a review counts once for that tag.
+- **Best-part highlights count people, not clicks.** Pick any number of best parts; a voter who picks the same tag in both a vouch and a review counts once for that tag.
 - **Daily per-network caps.** One network can add at most 20 new devices, 60 new vouches and 20 new reviews per 24 hours. IPv6 addresses are grouped by `/64` prefix so rotating the lower bits does not reset the quota.
 - **Short-term rate limits.** 60 vouch writes and 12 review writes per network per 10 minutes; 30 review reports per network per day. Writes must come from the same origin.
 - **Clean input, clean output.** Names are optional (max 24 chars), reviews are 4–280 chars and cannot contain links (`http://`, `https://`, `www.`). Reviews and names are stored as plain text and escaped on render, never treated as HTML.

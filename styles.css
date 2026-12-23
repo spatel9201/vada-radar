@@ -42,6 +42,7 @@
   --yellow: #ffc533;
   --yellow-soft: #ffe39a;
   --teal: #0e6b62;
+  --blue: #1b6ca8;
   --focus: #0b63f6;
   --border: 2.5px solid var(--ink);
   --font-display: "Bowlby One", Impact, "Arial Black", sans-serif;
@@ -677,9 +678,9 @@ button {
   transform-origin: 282px 252px;
   animation: radarSpin 34s linear infinite;
 }
-.hero-rickshaw {
-  transform-origin: 282px 462px;
-  animation: rickshawBob 3.8s ease-in-out infinite alternate;
+.hero-stall {
+  transform-origin: 282px 448px;
+  animation: stallBob 3.8s ease-in-out infinite alternate;
 }
 .hero-pin {
   transform-origin: 282px 302px;
@@ -1041,7 +1042,7 @@ button {
   background: var(--red);
 }
 .legend-dot.community {
-  background: var(--teal);
+  background: var(--blue);
 }
 .map-controls {
   position: absolute;
@@ -1115,14 +1116,14 @@ button {
   place-items: center;
   background: var(--paper-2);
   color: var(--red);
-  border: 2.5px solid var(--ink);
+  border: 3px solid var(--red);
   border-radius: 50%;
   box-shadow: 2px 2px 0 var(--ink);
-  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.18s ease, box-shadow 0.18s ease;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 .stall-marker .pin-bubble svg {
-  width: 24px;
-  height: 24px;
+  width: 25px;
+  height: 25px;
 }
 .stall-marker .pin-tail {
   position: absolute;
@@ -1131,7 +1132,7 @@ button {
   z-index: 1;
   width: 10px;
   height: 10px;
-  background: var(--paper-2);
+  background: var(--red);
   border-right: 2.5px solid var(--ink);
   border-bottom: 2.5px solid var(--ink);
   transform: rotate(45deg);
@@ -1144,6 +1145,7 @@ button {
 .stall-marker.is-selected .pin-bubble {
   background: var(--red);
   color: var(--paper-2);
+  border-color: var(--ink);
   transform: translateY(-4px) scale(1.14);
   box-shadow: 3px 4px 0 var(--ink), 0 0 0 5px rgba(210, 51, 31, 0.24);
 }
@@ -1151,31 +1153,26 @@ button {
   background: var(--red);
 }
 .stall-marker.is-community .pin-bubble {
-  background: var(--teal);
-  color: var(--paper-2);
-  border-color: var(--ink);
-}
-.stall-marker.is-community .pin-bubble svg {
-  width: 20px;
-  height: 20px;
+  border-color: var(--blue);
 }
 .stall-marker.is-community .pin-tail {
-  background: var(--teal);
+  background: var(--blue);
 }
 .stall-marker.is-community.is-selected .pin-bubble {
-  background: var(--yellow);
-  color: var(--ink);
-  box-shadow: 3px 4px 0 var(--ink), 0 0 0 5px rgba(14, 107, 98, 0.28);
+  background: var(--blue);
+  color: var(--paper-2);
+  border-color: var(--ink);
+  box-shadow: 3px 4px 0 var(--ink), 0 0 0 5px rgba(27, 108, 168, 0.28);
 }
 .stall-marker.is-community.is-selected .pin-tail {
-  background: var(--yellow);
+  background: var(--blue);
 }
 .stall-marker.is-picker .pin-bubble {
-  background: var(--teal);
-  color: var(--paper-2);
+  background: var(--yellow);
+  border-color: var(--blue);
 }
 .stall-marker.is-picker .pin-tail {
-  background: var(--teal);
+  background: var(--blue);
 }
 .stall-marker.is-picker {
   cursor: grab;
@@ -1816,7 +1813,7 @@ button {
   display: inline-block;
   padding: 2px 5px;
   border-radius: 4px;
-  background: var(--teal);
+  background: var(--blue);
   color: var(--paper-2);
   font-family: var(--font-mono);
   font-size: 8px;
@@ -2378,7 +2375,8 @@ button {
   cursor: wait;
 }
 .picker-map-shell {
-  height: 308px;
+  position: relative;
+  height: 340px;
   overflow: hidden;
   border: 2px solid var(--ink);
   border-radius: 16px;
@@ -2396,6 +2394,53 @@ button {
   height: 100%;
   cursor: crosshair;
   background: #eadfc9;
+}
+.picker-controls {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.picker-ctrl {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--paper-2);
+  color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+}
+.picker-ctrl svg {
+  width: 17px;
+  height: 17px;
+}
+.picker-ctrl:hover {
+  background: var(--yellow);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.picker-ctrl:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+.picker-ctrl:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.picker-ctrl:disabled {
+  opacity: 0.4;
+  cursor: default;
+  transform: none;
+  background: var(--paper-2);
+  box-shadow: 2px 2px 0 var(--ink);
 }
 .picker-status {
   display: flex;
@@ -2511,7 +2556,7 @@ button {
 @keyframes radarSpin {
   to { transform: rotate(360deg); }
 }
-@keyframes rickshawBob {
+@keyframes stallBob {
   from { transform: translateY(0); }
   to { transform: translateY(-4px); }
 }
@@ -2823,7 +2868,7 @@ button {
     gap: 8px;
   }
   .picker-map-shell {
-    height: 206px;
+    height: 240px;
   }
   .modal-foot {
     padding-top: 10px;
@@ -3043,7 +3088,7 @@ button {
     height: 36px;
   }
   .picker-map-shell {
-    height: 200px;
+    height: 228px;
   }
   .modal-actions .btn {
     font-size: 12px !important;
@@ -3105,7 +3150,7 @@ button {
   .ticker-track {
     animation: none;
   }
-  .hero-rickshaw,
+  .hero-stall,
   .hero-pin,
   .hero-radar {
     animation: none;

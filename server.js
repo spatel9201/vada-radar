@@ -50,7 +50,6 @@ const LIMITS = {
 const MAX_NAME = 24;
 const MAX_REVIEW = 280;
 const MIN_REVIEW = 4;
-const MAX_TAGS = 2;
 const MAX_BODY_BYTES = 8192;
 const COOKIE_NAME = "vr_voter";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
@@ -235,7 +234,7 @@ function parseTags(raw) {
   try {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter((id) => typeof id === "string" && TAG_IDS.has(id)).slice(0, MAX_TAGS);
+    return parsed.filter((id) => typeof id === "string" && TAG_IDS.has(id));
   } catch (err) {
     return [];
   }
@@ -243,7 +242,7 @@ function parseTags(raw) {
 
 function normalizeTags(value) {
   if (value == null) return [];
-  if (!Array.isArray(value) || value.length > MAX_TAGS) return null;
+  if (!Array.isArray(value)) return null;
   const out = [];
   for (const tag of value) {
     if (typeof tag !== "string" || !TAG_IDS.has(tag)) return null;
@@ -504,7 +503,7 @@ async function handleVotePost(req, srv) {
   const stallId = typeof body.stallId === "string" ? body.stallId : "";
   if (!STALL_IDS.has(stallId)) return jsonError(400, "Unknown stall.");
   const tags = normalizeTags(body.tags);
-  if (!tags) return jsonError(400, "Pick up to two best parts.");
+  if (!tags) return jsonError(400, "Pick best parts from the list.");
 
   const ipHash = hashIp(clientIp(req, srv));
   if (!allowWrite("vote", ipHash, LIMITS.voteWrites.limit, LIMITS.voteWrites.windowMs)) {
@@ -544,7 +543,7 @@ async function handleReviewPost(req, srv) {
   const stallId = typeof body.stallId === "string" ? body.stallId : "";
   if (!STALL_IDS.has(stallId)) return jsonError(400, "Unknown stall.");
   const tags = normalizeTags(body.tags);
-  if (!tags) return jsonError(400, "Pick up to two best parts.");
+  if (!tags) return jsonError(400, "Pick best parts from the list.");
 
   const rawName = typeof body.name === "string" ? body.name : "";
   const rawText = typeof body.text === "string" ? body.text : "";
