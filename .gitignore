@@ -3,3 +3,11 @@ vada-radar.sqlite
 vada-radar.sqlite-*
 *.sqlite
 *.sqlite-*
+
+# Local config, dependencies and OS files
+.env
+.env.*
+!.env.example
+node_modules/
+.DS_Store
+Thumbs.db

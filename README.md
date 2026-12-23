@@ -10,6 +10,8 @@ A fun Mumbai vada pav locator and the live **People's Ranking** board.
 Needs [Bun](https://bun.sh) (tested on 1.4) — no npm packages.
 
 ```bash
+git clone https://github.com/spatel9201/vada-radar.git
+cd vada-radar
 bun server.js
 ```
 
