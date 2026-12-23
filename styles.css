@@ -1356,7 +1356,7 @@ button {
   white-space: nowrap;
 }
 .ticket-label.community {
-  background: var(--teal);
+  background: var(--blue);
   color: var(--paper-2);
 }
 .ticket-token {
@@ -2869,6 +2869,9 @@ button {
   }
   .picker-map-shell {
     height: 240px;
+  }
+  .picker-controls {
+    flex-direction: row;
   }
   .modal-foot {
     padding-top: 10px;
