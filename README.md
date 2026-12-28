@@ -7,7 +7,9 @@ A fun Mumbai vada pav locator and the live **People's Ranking** board.
 
 ## Try it online
 
-The map is live on GitHub Pages at <https://spatel9201.github.io/vada-radar/>. GitHub Pages only serves static files, so the rankings page at <https://spatel9201.github.io/vada-radar/rankings.html> shows "The live tally is offline." Run the server below for the full map and live rankings.
+The site is live at <https://vadaradar.com/>, hosted on Cloudflare Workers as static assets and deployed from `main`. The old GitHub Pages copy at <https://spatel9201.github.io/vada-radar/> still works.
+
+Both hosts serve static files only, so the rankings page at <https://vadaradar.com/rankings> shows "The live tally is offline." until the tally moves to a hosted API (Cloudflare Workers + D1). Run the Bun server below for the full map and live rankings locally.
 
 ## Run it
 
@@ -35,9 +37,29 @@ The rankings need this server because counts live in SQLite. If you upload only 
 
 If you expose the server to the internet, run it behind HTTPS (for example a reverse proxy) so the voter cookie gets its `Secure` flag, and back up the `.sqlite` file (plus `-wal`/`-shm` while it is running).
 
+## Deploy to Cloudflare
+
+The repo deploys as a static-assets-only Worker. No server code runs there yet, so the map works and the rankings page shows its offline notice.
+
+| File | Role |
+| --- | --- |
+| `wrangler.jsonc` | Worker config: name `vada-radar`, assets from the repo root |
+| `.assetsignore` | Keeps server code, docs, config, dotfiles and database files out of the upload |
+
+With Cloudflare Workers Builds (Git integration):
+
+1. In the dashboard, go to **Workers & Pages** > **Create application** > **GitHub**, allow access to `spatel9201/vada-radar`, and import it.
+2. Keep the Worker name `vada-radar` and the production branch `main`. Leave the build command empty and keep the deploy command `npx wrangler deploy`. Select **Save and Deploy**.
+3. Open the Worker > **Settings** > **Domains & Routes** > **Add** > **Custom Domain**, enter `vadaradar.com`, and select **Add Custom Domain**. Cloudflare creates the DNS record and certificate because the domain is in the same account. Add `www.vadaradar.com` the same way, or make a Redirect Rule from `www` to the apex.
+4. In **Web Analytics**, select **Add a site** and pick `vadaradar.com`. Automatic setup is on by default for proxied domains. After the site is live, check the page source for `beacon.min.js`; if it is missing, set the site to **Enable with JS Snippet installation** and add the snippet to both HTML pages.
+
+Every push to `main` deploys again. Workers static assets redirect `/index.html` to `/` and `/rankings.html` to `/rankings` (307), so the links in the pages keep working. Free plan limits: 3,000 build minutes a month, and requests for static assets are free and unlimited. A future API Worker has 100,000 requests a day on the free plan.
+
 ## What is public
 
 Static file serving is an allowlist: only the seven site files (`index.html`, `rankings.html`, `styles.css`, `rankings.css`, `app.js`, `rankings.js`, `data.js`) and known web assets under `assets/` can be fetched. `server.js`, `moderate.js`, the database, docs and dotfiles return 404. `/rankings/` redirects to `/rankings` so relative assets load.
+
+On Cloudflare, `.assetsignore` limits the upload to the same seven site files plus `assets/`. `server.js`, `moderate.js`, `package.json`, `wrangler.jsonc`, the README, dotfiles and database files are not uploaded, so they cannot be fetched from <https://vadaradar.com/>.
 
 ## How the tally stays fair
 
@@ -72,5 +94,6 @@ Use the same `VADA_DB` value as the running server. Run `bun moderate.js` with n
 | `rankings.html`, `rankings.css`, `rankings.js` | Live ranking page |
 | `data.js` | Shared stall data and best-part tags (used by browser and server) |
 | `assets/` | Fonts, Leaflet, favicon (all local; only map tiles come from OpenStreetMap) |
+| `wrangler.jsonc`, `.assetsignore` | Cloudflare Workers static-assets config and upload exclusions |
 
 Community pins are local to each browser (`localStorage`) and are not part of the ranking.

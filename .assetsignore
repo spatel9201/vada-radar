@@ -1,0 +1,18 @@
+# Repo files that must not be served by the public Cloudflare site.
+.git
+.gitignore
+.nojekyll
+.assetsignore
+.wrangler
+.freebuff
+.cloud-attachments
+.env
+.env.*
+node_modules
+README.md
+package.json
+wrangler.jsonc
+server.js
+moderate.js
+*.sqlite
+*.sqlite-*

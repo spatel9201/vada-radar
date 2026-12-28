@@ -273,7 +273,7 @@
     if (podiumSection) podiumSection.hidden = true;
     if (boardSection) boardSection.hidden = true;
     if (rankUpdated) rankUpdated.textContent = "Offline";
-    if (liveNote) liveNote.textContent = "Start the Vada Radar server to go live.";
+    if (liveNote) liveNote.textContent = "The live tally is offline right now.";
   }
 
   function snapshotSignature(data) {
