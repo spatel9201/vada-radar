@@ -205,16 +205,6 @@
 .rank-offline-copy p {
   margin: 0;
 }
-.rank-offline-copy code {
-  padding: 1px 5px;
-  border: 1.5px solid var(--ink);
-  border-radius: 5px;
-  background: var(--paper-2);
-  font-family: var(--font-mono);
-  font-size: 0.9em;
-  font-weight: 700;
-  white-space: nowrap;
-}
 .rank-offline .btn {
   flex: none;
   min-height: 42px;

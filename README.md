@@ -7,9 +7,9 @@ A fun Mumbai vada pav locator and the live **People's Ranking** board.
 
 ## Try it online
 
-The site is live at <https://vadaradar.com/>, hosted on Cloudflare Workers as static assets and deployed from `main`. The old GitHub Pages copy at <https://spatel9201.github.io/vada-radar/> still works.
+The site's new home is <https://vadaradar.com/>. It is set up for Cloudflare Workers as static assets, with auto-deploys from `main` once the Worker is connected (see [Deploy to Cloudflare](#deploy-to-cloudflare)). The old GitHub Pages copy at <https://spatel9201.github.io/vada-radar/> still works.
 
-Both hosts serve static files only, so the rankings page at <https://vadaradar.com/rankings> shows "The live tally is offline." until the tally moves to a hosted API (Cloudflare Workers + D1). Run the Bun server below for the full map and live rankings locally.
+Static hosts serve files only, so the rankings page (for example at <https://vadaradar.com/rankings>) shows "The live tally is offline." until the tally moves to a hosted API (Cloudflare Workers + D1). Run the Bun server below for the full map and live rankings locally.
 
 ## Run it
 
@@ -23,7 +23,7 @@ bun server.js
 
 Open <http://127.0.0.1:4173/> for the map and <http://127.0.0.1:4173/rankings> for the live board.
 
-The rankings need this server because counts live in SQLite. If you upload only the static files to a static host, the map still works and the rankings page shows a clear "needs the live server" notice instead of fake numbers.
+The rankings need this server because counts live in SQLite. If you upload only the static files to a static host, the map still works and the rankings page shows a clear offline notice instead of fake numbers.
 
 ### Settings (environment variables)
 
@@ -46,12 +46,15 @@ The repo deploys as a static-assets-only Worker. No server code runs there yet, 
 | `wrangler.jsonc` | Worker config: name `vada-radar`, assets from the repo root |
 | `.assetsignore` | Keeps server code, docs, config, dotfiles and database files out of the upload |
 
-With Cloudflare Workers Builds (Git integration):
+With Cloudflare Workers Builds (Git integration). Use the Workers Git import, not the "Continue to Pages" link: Pages does not read `.assetsignore` and would publish `server.js`, the README and the other repo files.
 
 1. In the dashboard, go to **Workers & Pages** > **Create application** > **GitHub**, allow access to `spatel9201/vada-radar`, and import it.
 2. Keep the Worker name `vada-radar` and the production branch `main`. Leave the build command empty and keep the deploy command `npx wrangler deploy`. Select **Save and Deploy**.
-3. Open the Worker > **Settings** > **Domains & Routes** > **Add** > **Custom Domain**, enter `vadaradar.com`, and select **Add Custom Domain**. Cloudflare creates the DNS record and certificate because the domain is in the same account. Add `www.vadaradar.com` the same way, or make a Redirect Rule from `www` to the apex.
-4. In **Web Analytics**, select **Add a site** and pick `vadaradar.com`. Automatic setup is on by default for proxied domains. After the site is live, check the page source for `beacon.min.js`; if it is missing, set the site to **Enable with JS Snippet installation** and add the snippet to both HTML pages.
+3. Open the Worker > **Settings** > **Domains & Routes** > **Add** > **Custom Domain**, enter `vadaradar.com`, and select **Add Custom Domain**. Cloudflare creates the DNS record and certificate because the domain is in the same account.
+4. For `www.vadaradar.com`, pick one option:
+   - Add it as a second Custom Domain (repeat step 3). Both names serve the site, and the canonical tags point search engines to `vadaradar.com`.
+   - Or redirect it to the apex. In the `vadaradar.com` zone, add a proxied DNS record for `www` (type `AAAA`, value `100::`, or type `A`, value `192.0.2.0`), then add a Redirect Rule that sends `www.vadaradar.com` to `https://vadaradar.com/` with status 301. Do not also add `www` as a Custom Domain.
+5. In **Web Analytics**, select **Add a site** and pick `vadaradar.com`. Automatic setup is on by default for proxied domains. After the site is live, check the page source for `beacon.min.js`; if it is missing, set the site to **Enable with JS Snippet installation** and add the snippet to both HTML pages.
 
 Every push to `main` deploys again. Workers static assets redirect `/index.html` to `/` and `/rankings.html` to `/rankings` (307), so the links in the pages keep working. Free plan limits: 3,000 build minutes a month, and requests for static assets are free and unlimited. A future API Worker has 100,000 requests a day on the free plan.
 
