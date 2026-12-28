@@ -1491,6 +1491,7 @@ button {
 }
 .result-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 2px;
 }
@@ -1543,7 +1544,6 @@ button {
   gap: 2px 12px;
   padding-top: 0;
 }
-.link-action,
 .link-danger {
   display: inline-flex;
   align-items: center;
@@ -1558,12 +1558,6 @@ button {
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
   cursor: pointer;
-}
-.link-action {
-  color: var(--ink);
-}
-.link-action:hover {
-  color: var(--teal);
 }
 .link-danger {
   color: var(--red-dark);

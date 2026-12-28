@@ -99,6 +99,26 @@ window.VADA_DATA = {
       since: "1921"
     },
     {
+      id: "panshikar-vileparle",
+      name: "Panshikar Sweets & Snacks",
+      area: "Vile Parle East",
+      address: "Kadamgiri Complex, 5 Hanuman Road, Vishnu Prasad Society, Navpada",
+      lat: 19.1038612,
+      lng: 72.8518305,
+      mustTry: "Vada pav + mawa modak",
+      note: "Panshikar's Vile Parle East snack shop on Hanuman Road, serving vada pav, misal and Maharashtrian sweets."
+    },
+    {
+      id: "panshikar-ghatkopar",
+      name: "Panshikar Tasteaurant",
+      area: "Ghatkopar East",
+      address: "Shop 2, Shiv Niwas Building, Mahatma Gandhi Road, near Rajawadi signal",
+      lat: 19.0794495,
+      lng: 72.9039707,
+      mustTry: "Vada pav + mawa modak",
+      note: "Panshikar's Ghatkopar East outlet near Rajawadi signal, with vada pav, misal and sweets from the same family brand."
+    },
+    {
       id: "borkar",
       name: "Borkar Vada Pav",
       area: "Girgaon",
@@ -120,6 +140,16 @@ window.VADA_DATA = {
       note: "A Lalbaug institution for Maharashtrian snacks. Grab a vada pav and wash it down with chilled, saffron-scented piyush."
     },
     {
+      id: "ladusamrat-kandivali",
+      name: "Mumbai Ladu Samrat",
+      area: "Kandivali East",
+      address: "Shop 3, Thakur Aspire, Thakur Village, near NG Sun Phase 1",
+      lat: 19.2080614,
+      lng: 72.8773237,
+      mustTry: "Vada pav + piyush",
+      note: "Ladu Samrat's Thakur Village outlet at Thakur Aspire. Same Maharashtrian snacks, sweets and chilled piyush."
+    },
+    {
       id: "graduate",
       name: "Graduate Vada Pav",
       area: "Byculla",
@@ -129,6 +159,16 @@ window.VADA_DATA = {
       mustTry: "Toasted vada pav with thecha",
       note: "A clean, friendly Byculla shop serving since 1993. Ask for the hand-pounded chilli-garlic thecha.",
       since: "1993"
+    },
+    {
+      id: "graduate-byculla-east",
+      name: "Graduate Vada Pav",
+      area: "Byculla East",
+      address: "Shop 29, Haji Ghani Building, Dr Babasaheb Ambedkar Road, opposite Byculla station (East)",
+      lat: 18.9767915,
+      lng: 72.8332124,
+      mustTry: "Toasted vada pav with thecha",
+      note: "Graduate's second Byculla counter, right outside the station's east exit. Same toasted vada pav and chilli-garlic thecha."
     },
     {
       id: "bhatti",
@@ -248,6 +288,26 @@ window.VADA_DATA = {
       since: "1960s"
     },
     {
+      id: "babu-chakala",
+      name: "Babu Vada Pav",
+      area: "Chakala",
+      address: "Shop 2, Janai Apartment, Tarun Bharat Road, J.B. Nagar, Chakala, Andheri East",
+      lat: 19.1076929,
+      lng: 72.8611804,
+      mustTry: "Patti samosa + kothimbir vadi",
+      note: "Babu's Chakala branch on Tarun Bharat Road. The same comforting vada pav, with patti samosa and kothimbir vadi on the side."
+    },
+    {
+      id: "babu-midc",
+      name: "Babu Vada Pav",
+      area: "Andheri East",
+      address: "Central Road, MIDC, near Seepz, Andheri East",
+      lat: 19.1243193,
+      lng: 72.8721372,
+      mustTry: "Patti samosa + kothimbir vadi",
+      note: "Babu's MIDC counter on Central Road near Seepz, handy for a quick vada pav, patti samosa or kothimbir vadi."
+    },
+    {
       id: "jaimaharashtra",
       name: "Jai Maharashtra Vada Pav",
       area: "Andheri West",
@@ -266,6 +326,26 @@ window.VADA_DATA = {
       lng: 72.8502988,
       mustTry: "Butter vada pav",
       note: "A late-ish Andheri East favourite for buttery, griddle-toasted vada pav, with peri-peri and cheese versions for the brave."
+    },
+    {
+      id: "lataz-chakala",
+      name: "Lataz Vadapav",
+      area: "Chakala",
+      address: "Shop 8, Link Road, AG Road, near Solitaire Corporate Park, opposite JMD Skoda showroom",
+      lat: 19.1115963,
+      lng: 72.8590578,
+      mustTry: "Butter vada pav",
+      note: "Lataz's Chakala branch near Solitaire Corporate Park. Buttery, griddle-toasted pav, plus cheese and peri-peri twists for the brave."
+    },
+    {
+      id: "lataz-marol",
+      name: "Lataz Vadapav",
+      area: "Marol MIDC",
+      address: "Shop G10, Building R4, Akruti Nirman, Road No. 7, near ESIC office, Marol MIDC",
+      lat: 19.1178183,
+      lng: 72.8720251,
+      mustTry: "Butter vada pav",
+      note: "Lataz's Marol MIDC counter in Akruti Nirman. A quick butter vada pav or cheese burst near the ESIC office."
     },
     {
       id: "sapre",
@@ -327,6 +407,26 @@ window.VADA_DATA = {
       lng: 72.9295934,
       mustTry: "Jumbo vada pav",
       note: "The original Bhau counter in Bhandup. Go for the jumbo vada pav with extra dry garlic chutney, chopped onion and a green chilli."
+    },
+    {
+      id: "bhau-mulund",
+      name: "Bhau Vada Pav",
+      area: "Mulund West",
+      address: "Shop 1, Patil Bhavan, Netaji Subhash Chandra Road, near Mulund station",
+      lat: 19.1735386,
+      lng: 72.9562663,
+      mustTry: "Jumbo vada pav",
+      note: "Bhau's Mulund branch, a short walk from Mulund station. Big, crisp vadas with dry garlic-coconut chutney and chopped onion."
+    },
+    {
+      id: "bhau-ghatkopar",
+      name: "Bhau Vada Pav",
+      area: "Ghatkopar West",
+      address: "Shop 4, Meena Niwas, near Ghatkopar metro station, Kapol Wadi",
+      lat: 19.0862712,
+      lng: 72.9083831,
+      mustTry: "Jumbo vada pav",
+      note: "The Ghatkopar branch of the Bhau chain, beside Ghatkopar metro station. Known for jumbo vadas with dry garlic-coconut chutney."
     },
     {
       id: "kalidas",

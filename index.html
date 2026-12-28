@@ -4,16 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Vada Radar — Find your nearest vada pav in Mumbai</title>
-  <meta name="description" content="A fun, free Mumbai vada pav locator. Find the nearest hand-picked stall, browse 33 favourites across the city, and pin your own discoveries.">
+  <meta name="description" content="A fun, free Mumbai vada pav locator. Find the nearest hand-picked stall, browse 30+ favourites across the city, and pin your own discoveries.">
   <meta name="theme-color" content="#f8efdc">
   <link rel="canonical" href="https://vadaradar.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Vada Radar">
   <meta property="og:title" content="Vada Radar — Find your nearest vada pav in Mumbai">
-  <meta property="og:description" content="A fun, free Mumbai vada pav locator. Find the nearest hand-picked stall, browse 33 favourites across the city, and pin your own discoveries.">
+  <meta property="og:description" content="A fun, free Mumbai vada pav locator. Find the nearest hand-picked stall, browse 30+ favourites across the city, and pin your own discoveries.">
   <meta property="og:url" content="https://vadaradar.com/">
   <meta name="twitter:card" content="summary">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Vada Radar">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="preload" href="assets/fonts/bowlby-one.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/vendor/leaflet.css">
@@ -72,7 +76,7 @@
       <div class="ticker-group">
         <span class="ticker-item">Freshly fried</span>
         <span class="ticker-item">Mumbai only</span>
-        <span class="ticker-item">33 hand-picked stalls</span>
+        <span class="ticker-item">30+ hand-picked stalls</span>
         <span class="ticker-item">No ads. No commission.</span>
         <span class="ticker-item">Mark your own spot</span>
         <span class="ticker-item">Meter down. Vada up.</span>
@@ -123,7 +127,7 @@
             <span class="hero-line line-3">FOUND.</span>
           </h1>
 
-          <p class="hero-lede"><strong>33 hand-picked stalls across Mumbai.</strong> Hit the button, share your location, and we'll point you to the nearest hot one. No sign-up. No ads. No nonsense.</p>
+          <p class="hero-lede"><strong>30+ hand-picked stalls across Mumbai.</strong> Hit the button, share your location, and we'll point you to the nearest hot one. No sign-up. No ads. No nonsense.</p>
 
           <div class="hero-actions">
             <button class="btn btn-red btn-hero js-find" type="button" data-from-hero="true" aria-label="Find me vada pav">
@@ -146,7 +150,7 @@
           </p>
 
           <div class="hero-stats" aria-label="Vada Radar at a glance">
-            <div class="stat"><strong data-count="stalls">33</strong><span>stalls</span></div>
+            <div class="stat"><strong data-count="stalls">30+</strong><span>stalls</span></div>
             <div class="stat"><strong data-count="areas">26</strong><span>neighbourhoods</span></div>
             <div class="stat"><strong>0</strong><span>ads, ever</span></div>
           </div>
@@ -367,7 +371,7 @@
             <div class="map-card" id="mapCard">
               <div id="map" role="region" aria-label="Interactive map of vada pav stalls across Mumbai"></div>
 
-              <div class="map-meta" id="mapMeta">33 CURATED SPOTS</div>
+              <div class="map-meta" id="mapMeta">30+ CURATED SPOTS</div>
 
               <div class="map-legend" aria-hidden="true">
                 <span class="legend-item"><i class="legend-dot curated"></i>Curated</span>
@@ -425,7 +429,7 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
                   </button>
                 </div>
-                <span class="list-count" id="listCount" aria-live="polite" aria-atomic="true">33 spots</span>
+                <span class="list-count" id="listCount" aria-live="polite" aria-atomic="true">30+ spots</span>
               </div>
             </div>
 
@@ -535,7 +539,7 @@
         <div class="footer-col">
           <h3>The fine print</h3>
           <p>This is a hand-picked list of famous stalls, not every vada pav in Mumbai. Pins are approximate and hours can change, so check before you travel.</p>
-          <p>Community pins are saved only in this browser. Use “Share pin” to send one to a friend. Your location is never sent to us.</p>
+          <p>Community pins are saved only in this browser. Use “Invite a friend” to send one. Your location is never sent to us.</p>
         </div>
 
         <div class="footer-col">
@@ -627,7 +631,7 @@
       <div class="modal-foot">
         <p class="modal-privacy">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>
-          Pins are saved in this browser only. Share the link to send one to a friend.
+          Pins are saved in this browser only. Use “Invite a friend” to send one.
         </p>
         <div class="modal-actions">
           <button type="button" class="btn btn-ghost" id="cancelDialog">CANCEL</button>

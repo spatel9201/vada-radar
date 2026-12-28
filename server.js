@@ -655,12 +655,13 @@ const MIME = {
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".ico": "image/x-icon",
   ".woff2": "font/woff2"
 };
-const NO_STORE = new Set([".html", ".css", ".js", ".json"]);
+const NO_STORE = new Set([".html", ".css", ".js", ".json", ".webmanifest"]);
 
 /* Static serving is an allowlist: only these exact site files and files under
    /assets/ with a known web extension can ever be fetched. Server code, the
@@ -669,6 +670,7 @@ const NO_STORE = new Set([".html", ".css", ".js", ".json"]);
 const PUBLIC_FILES = new Set([
   "/index.html",
   "/rankings.html",
+  "/manifest.webmanifest",
   "/styles.css",
   "/rankings.css",
   "/app.js",

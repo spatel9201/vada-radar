@@ -2,7 +2,7 @@
 
 A fun Mumbai vada pav locator and the live **People's Ranking** board.
 
-- **Map page** (`index.html`): 33 hand-picked stalls, landmarks, GPS nearest-stall, search, and your own community pins saved in this browser. The pin picker has + / − and reset controls (plus wheel and pinch zoom) so you can mark an exact spot without location access.
+- **Map page** (`index.html`): 30+ hand-picked stalls (outlets of the same brand get their own entry), landmarks, GPS nearest-stall, search, and your own community pins saved in this browser. Every stall card has an **Invite a friend** button: it opens the phone share sheet or copies a short "meet me" invite with a link back to that stall. The pin picker has + / − and reset controls (plus wheel and pinch zoom) so you can mark an exact spot without location access.
 - **Rankings page** (`rankings.html`): live votes ("vouches"), best-part highlights (the vada, crust, dry garlic chutney, green chutney, sweet chutney, paisa vasool), and short reviews. Pick as many best-part tags as fit — no two-tag limit.
 
 ## Try it online
@@ -60,9 +60,9 @@ Every push to `main` deploys again. Workers static assets redirect `/index.html`
 
 ## What is public
 
-Static file serving is an allowlist: only the seven site files (`index.html`, `rankings.html`, `styles.css`, `rankings.css`, `app.js`, `rankings.js`, `data.js`) and known web assets under `assets/` can be fetched. `server.js`, `moderate.js`, the database, docs and dotfiles return 404. `/rankings/` redirects to `/rankings` so relative assets load.
+Static file serving is an allowlist: only the eight site files (`index.html`, `rankings.html`, `manifest.webmanifest`, `styles.css`, `rankings.css`, `app.js`, `rankings.js`, `data.js`) and known web assets under `assets/` can be fetched. `server.js`, `moderate.js`, the database, docs and dotfiles return 404. `/rankings/` redirects to `/rankings` so relative assets load.
 
-On Cloudflare, `.assetsignore` limits the upload to the same seven site files plus `assets/`. `server.js`, `moderate.js`, `package.json`, `wrangler.jsonc`, the README, dotfiles and database files are not uploaded, so they cannot be fetched from <https://vadaradar.com/>.
+On Cloudflare, `.assetsignore` limits the upload to the same eight site files plus `assets/`. `server.js`, `moderate.js`, `package.json`, `wrangler.jsonc`, the README, dotfiles and database files are not uploaded, so they cannot be fetched from <https://vadaradar.com/>.
 
 ## How the tally stays fair
 
@@ -96,7 +96,10 @@ Use the same `VADA_DB` value as the running server. Run `bun moderate.js` with n
 | `index.html`, `styles.css`, `app.js` | Map page |
 | `rankings.html`, `rankings.css`, `rankings.js` | Live ranking page |
 | `data.js` | Shared stall data and best-part tags (used by browser and server) |
-| `assets/` | Fonts, Leaflet, favicon (all local; only map tiles come from OpenStreetMap) |
+| `manifest.webmanifest`, `assets/icons/` | Home-screen app info and PNG icons rendered from `assets/icons/icon.svg` (iOS and Android) |
+| `assets/` | Fonts, Leaflet, favicon and icons (all local; only map tiles come from OpenStreetMap) |
 | `wrangler.jsonc`, `.assetsignore` | Cloudflare Workers static-assets config and upload exclusions |
+
+Share links use `/?stall=<id>` for a curated stall or `/?pin=<code>` for a community pin; the map opens with that spot selected.
 
 Community pins are local to each browser (`localStorage`) and are not part of the ranking.

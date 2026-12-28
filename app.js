@@ -644,6 +644,12 @@
       ' on Google Maps">' +
       PIN_SVG +
       "GET DIRECTIONS</a>";
+    html +=
+      '<button type="button" class="btn-small-ghost" data-action="share" aria-label="Invite a friend to ' +
+      escapeHtml(spot.name) +
+      ", " +
+      escapeHtml(spot.area) +
+      '" title="Invite a friend to meet you here">INVITE A FRIEND</button>';
     if (showNearestBtn) {
       html += '<button type="button" class="btn-small-ghost" data-action="nearest" title="Jump back to your nearest stall">NEAREST \u21ba</button>';
     }
@@ -651,7 +657,6 @@
 
     if (spot.community) {
       html += '<div class="result-community">';
-      html += '<button type="button" class="link-action" data-action="share" aria-label="Copy a share link for ' + escapeHtml(spot.name) + '">SHARE PIN</button>';
       html += '<button type="button" class="link-danger" data-action="remove" aria-label="Remove ' + escapeHtml(spot.name) + ' from your community pins">REMOVE PIN</button>';
       html += "</div>";
     }
@@ -669,7 +674,7 @@
     resultBody.hidden = false;
     resultBody.innerHTML = html;
     resultCard.classList.add("has-result");
-    resultCard.setAttribute("aria-label", "Selected vada pav stall: " + spot.name);
+    resultCard.setAttribute("aria-label", "Selected vada pav stall: " + spot.name + ", " + spot.area);
   }
 
   /* ------------------------------------------------------------------------
@@ -1470,15 +1475,56 @@
     return (spot.name || "").trim().toLowerCase() + "|" + Number(spot.lat).toFixed(4) + "|" + Number(spot.lng).toFixed(4);
   }
 
-  function clearPinParam() {
+  function clearUrlParam(name) {
     try {
       var url = new URL(window.location.href);
-      url.searchParams.delete("pin");
+      url.searchParams.delete(name);
       var search = url.searchParams.toString();
       window.history.replaceState(null, "", url.pathname + (search ? "?" + search : "") + url.hash);
     } catch (err) {
       /* history.replaceState can fail on some file:// setups; ignore */
     }
+  }
+
+  /* Show a spot that arrived from a link: select it, aim the map and bring
+     the result card into view. */
+  function showLoadedSpot(spot, opts) {
+    opts = opts || {};
+    state.selectedId = spot.id;
+    applyMarkerStates();
+    renderRoute();
+    renderResult();
+    renderList({ scrollActive: true });
+    if (state.origin) fitOriginAndSpot(spot);
+    else if (opts.fly) focusSpot(spot);
+    else if (map) map.setView([spot.lat, spot.lng], Math.max(map.getZoom(), 14), { animate: false });
+    ensureResultInView();
+  }
+
+  function importSharedStallFromUrl() {
+    var id = null;
+    try {
+      id = new URLSearchParams(window.location.search).get("stall");
+    } catch (err) {
+      id = null;
+    }
+    if (!id) return;
+    clearUrlParam("stall");
+
+    var spot = null;
+    for (var i = 0; i < curated.length; i++) {
+      if (curated[i].id === id) {
+        spot = curated[i];
+        break;
+      }
+    }
+    if (!spot) {
+      showToast("That stall link doesn\u2019t match our list. Try a search instead.", 4200);
+      return;
+    }
+
+    showLoadedSpot(spot);
+    showToast("Showing " + spot.name + " in " + spot.area + ".", 4200);
   }
 
   function importSharedPinFromUrl() {
@@ -1489,7 +1535,8 @@
       code = null;
     }
     if (!code) return;
-    clearPinParam();
+    clearUrlParam("pin");
+    clearUrlParam("stall");
 
     var data = decodePin(code);
     if (!data) {
@@ -1504,13 +1551,7 @@
     });
 
     if (existing) {
-      state.selectedId = existing.id;
-      applyMarkerStates();
-      renderRoute();
-      renderResult();
-      renderList({ scrollActive: true });
-      if (map) map.setView([existing.lat, existing.lng], Math.max(map.getZoom(), 14), { animate: false });
-      ensureResultInView();
+      showLoadedSpot(existing);
       showToast("That pin is already on your radar \u2014 showing it now.", 4200);
       return;
     }
@@ -1534,14 +1575,7 @@
     renderMeta();
     updateNearest();
 
-    state.selectedId = spot.id;
-    applyMarkerStates();
-    renderRoute();
-    renderResult();
-    renderList({ scrollActive: true });
-    if (state.origin) fitOriginAndSpot(spot);
-    else focusSpot(spot);
-    ensureResultInView();
+    showLoadedSpot(spot, { fly: true });
 
     var msg = "Shared pin added: " + spot.name + ".";
     if (!saved) msg += " This visit only \u2014 storage is blocked.";
@@ -1585,30 +1619,56 @@
     }
   }
 
+  function spotShareUrl(spot) {
+    var base = window.location.href.split("#")[0].split("?")[0];
+    if (spot.community) {
+      var code = encodePin(spot);
+      if (!code) return "";
+      return base + "?pin=" + encodeURIComponent(code) + "#vada-map";
+    }
+    return base + "?stall=" + encodeURIComponent(spot.id) + "#vada-map";
+  }
+
+  function copyShareInvite(message, url) {
+    var text = message + "\n" + url;
+    copyText(text).then(function (ok) {
+      if (ok) {
+        showToast("Invite copied! Paste it in your chat.");
+        return;
+      }
+      var shown = null;
+      try {
+        shown = window.prompt("Copy this invite to share it:", text);
+      } catch (err) {
+        shown = null;
+      }
+      if (shown !== null) showToast("Invite is in the box \u2014 copy it from there.");
+      else showToast("Couldn\u2019t copy automatically. Copy the link from the address bar.");
+    });
+  }
+
   function shareSpot(id) {
     var spot = getSpot(id);
     if (!spot) return;
-    var code = encodePin(spot);
-    if (!code) {
-      showToast("Couldn\u2019t build a share link for this pin.");
+    var url = spotShareUrl(spot);
+    if (!url) {
+      showToast("Couldn\u2019t build a share link for this stall.");
       return;
     }
-    var base = window.location.href.split("#")[0].split("?")[0];
-    var url = base + "?pin=" + encodeURIComponent(code) + "#vada-map";
-    copyText(url).then(function (ok) {
-      if (ok) {
-        showToast("Share link copied! Send it to a vada-loving friend.");
-      } else {
-        var shown = null;
-        try {
-          shown = window.prompt("Copy this link to share the pin:", url);
-        } catch (err) {
-          shown = null;
-        }
-        if (shown !== null) showToast("Share link is in the box \u2014 copy it from there.");
-        else showToast("Couldn\u2019t copy automatically. Open the page link and copy it from the address bar.");
+    var place = spot.name + (spot.area ? ", " + spot.area : "");
+    var message = "Vada pav plan? Meet me at " + place + ".";
+    if (navigator.share) {
+      try {
+        navigator.share({ title: "Vada Radar", text: message, url: url }).catch(function (err) {
+          if (err && err.name === "AbortError") return;
+          copyShareInvite(message, url);
+        });
+        return;
+      } catch (err) {
+        /* Some browsers expose navigator.share but block it; copy instead. */
       }
-    });
+    }
+    copyShareInvite(message, url);
   }
 
   function removeSpot(id) {
@@ -1800,6 +1860,7 @@
     renderList({ scrollActive: false });
     bindEvents();
     importSharedPinFromUrl();
+    if (!state.selectedId) importSharedStallFromUrl();
   }
 
   init();
