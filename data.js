@@ -466,6 +466,58 @@ window.VADA_DATA = {
       lng: 72.8753443,
       mustTry: "Butter vada pav",
       note: "A tidy Kurla pit stop with lightly toasted pav and a three-chutney stack. The butter version is the crowd favourite."
+    },
+    {
+      id: "gajanan-thane",
+      name: "Gajanan Vada Pav",
+      area: "Thane West",
+      address: "Chhatrapati Sambhaji Rd, Vishnu Nagar, Naupada, Thane West 400602",
+      lat: 19.1899906,
+      lng: 72.9695658,
+      mustTry: "Vada pav with yellow besan chutney",
+      note: "A Naupada institution since 1978, known for its yellow besan chutney and green chilli thecha. The stall also runs outlets in Kopri, Jambli Naka, B-cabin and Parel.",
+      since: "1978"
+    },
+    {
+      id: "kunjvihar",
+      name: "Kunj Vihar Restaurant & Sweets",
+      area: "Thane West",
+      address: "Prabhavati Bhawan, Thane Station Rd, opposite Ashok Talkies, Thane West 400602",
+      lat: 19.1875821,
+      lng: 72.9769893,
+      mustTry: "Jumbo vada pav",
+      note: "A Thane station landmark since 1958, run as a snack house and sweet shop. The jumbo vada pav is the order, with misal and lassi on the side.",
+      since: "1958"
+    },
+    {
+      id: "rajmata-thane",
+      name: "Rajmata Vadapav Center",
+      area: "Thane West",
+      address: "Sridhar Building, Ram Maruti Rd, opposite Bank of Baroda, Ghantali, Naupada, Thane West 400602",
+      lat: 19.1890393,
+      lng: 72.9724960,
+      mustTry: "Vada pav with yellow dal chutney",
+      note: "A Ram Maruti Road favourite for its three chutneys: a special yellow dal chutney, green chilli thecha and dry red chutney. Samosa pav is also popular."
+    },
+    {
+      id: "khidki-kalyan",
+      name: "Khidki Vada",
+      area: "Kalyan West",
+      address: "Khidkivada, Tilak Chowk, Kalyan 421301",
+      lat: 19.2436001,
+      lng: 73.1268428,
+      mustTry: "Classic vada pav",
+      note: "A tiny Kalyan West stall that serves its vada pav from a window (khidki). Order at the counter and eat it hot."
+    },
+    {
+      id: "paresh-virar",
+      name: "Shree Sadguru Krupa - Paresh Vada Pav Center",
+      area: "Virar West",
+      address: "Shop 1, Unique Empire, Chintamani Vihar, Tirupati Nagar, Virar West 401303",
+      lat: 19.4535117,
+      lng: 72.8018133,
+      mustTry: "Classic vada pav",
+      note: "A neighbourhood favourite in Tirupati Nagar, Virar West, for hot vada pav and chutney. A second Paresh outlet sits on Nageshwar Mandir Road in Chorghe Wadi."
     }
   ]
 };
