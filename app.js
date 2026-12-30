@@ -1,6 +1,7 @@
 /* ==========================================================================
    VADA RADAR — app logic
-   Static site: curated data from data.js, community pins in localStorage.
+   Curated data from data.js. Community pins come from /api/pins when the
+   live server is running, with localStorage as the offline fallback.
    ========================================================================== */
 (function () {
   "use strict";
@@ -19,6 +20,7 @@
   var MAX_NOTE = 180;
   var MAX_BY = 24;
   var MAX_REPORT_DETAILS = 200;
+  var PIN_PICK_MIN = 3;
   var MAP_FIT_PADDING = 46;
 
   var PIN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.4" fill="currentColor"/></svg>';
@@ -157,6 +159,10 @@
   var errArea = $("errArea");
   var errNote = $("errNote");
   var errAddedBy = $("errAddedBy");
+  var submitSpotBtn = $("submitSpot");
+  var errSpotForm = $("errSpotForm");
+  var footerPinNote = $("footerPinNote");
+  var spotPrivacy = $("spotPrivacy");
   var reportDialog = $("reportDialog");
   var reportForm = $("reportForm");
   var reportStall = $("reportStall");
@@ -178,6 +184,9 @@
   var findButtons = Array.prototype.slice.call(document.querySelectorAll(".js-find"));
   var reportStallId = null;
   var reportBusy = false;
+  var pinVoteBusyId = null;
+  var pinRemoveBusyId = null;
+  var spotBusy = false;
 
   /* ------------------------------------------------------------------------
      Data
@@ -197,6 +206,7 @@
     selectedId: null,
     query: "",
     locating: false,
+    pinsOnline: false,
     community: []
   };
 
@@ -235,7 +245,11 @@
       lng: lng,
       note: cleanText(raw.note, MAX_NOTE),
       addedBy: cleanText(raw.addedBy, MAX_BY),
-      community: true
+      community: true,
+      shared: false,
+      votes: 0,
+      isPick: false,
+      youVoted: false
     };
   }
 
@@ -267,7 +281,11 @@
 
   function saveCommunitySpots() {
     try {
-      var payload = state.community.map(function (spot) {
+      var payload = state.community
+        .filter(function (spot) {
+          return !spot.shared;
+        })
+        .map(function (spot) {
         return {
           id: spot.id,
           name: spot.name,
@@ -284,6 +302,123 @@
     } catch (err) {
       return false;
     }
+  }
+
+  function normalizeSharedPin(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    if (typeof raw.id !== "string" || !/^c_[a-z0-9]{4,30}$/.test(raw.id)) return null;
+    var lat = Number(raw.lat);
+    var lng = Number(raw.lng);
+    if (!isFinite(lat) || !isFinite(lng)) return null;
+    lat = roundCoord(lat);
+    lng = roundCoord(lng);
+    if (!inBounds(lat, lng)) return null;
+    var name = cleanText(raw.name, MAX_NAME);
+    var area = cleanText(raw.area, MAX_AREA);
+    if (!name || !area) return null;
+    var votes = Math.max(0, Math.floor(Number(raw.votes) || 0));
+    return {
+      id: raw.id,
+      name: name,
+      area: area,
+      lat: lat,
+      lng: lng,
+      note: cleanText(raw.note, MAX_NOTE),
+      addedBy: cleanText(raw.addedBy, MAX_BY),
+      community: true,
+      shared: true,
+      addedAt: Number(raw.addedAt) || 0,
+      votes: votes,
+      isPick: votes >= PIN_PICK_MIN,
+      isYours: !!raw.isYours,
+      youVoted: !!raw.youVoted
+    };
+  }
+
+  function applyPinsSnapshot(data) {
+    var pins = [];
+    if (data && Array.isArray(data.pins)) {
+      data.pins.forEach(function (raw) {
+        var spot = normalizeSharedPin(raw);
+        if (spot) pins.push(spot);
+      });
+    }
+    pins.sort(function (a, b) {
+      return (a.addedAt || 0) - (b.addedAt || 0) || a.name.localeCompare(b.name);
+    });
+    return pins;
+  }
+
+  function setCommunitySpots(nextSpots) {
+    var old = state.community || [];
+    old.forEach(function (spot) {
+      removeStallMarker(spot.id);
+    });
+    var localPins = old.filter(function (spot) {
+      return !spot.shared;
+    });
+    state.community = (nextSpots || []).concat(localPins);
+    state.community.forEach(function (spot) {
+      addStallMarker(spot);
+    });
+    if (state.selectedId && !getSpot(state.selectedId)) state.selectedId = null;
+    applyMarkerStates();
+    updateHeroStats();
+    renderMeta();
+    updateNearest();
+    renderRoute();
+    renderResult();
+    renderList({ scrollActive: false });
+  }
+
+  function updatePinCopy() {
+    if (footerPinNote) {
+      footerPinNote.textContent = state.pinsOnline
+        ? "Community pins are shared on the map for everyone. Use \u201cInvite a friend\u201d to send one. Your location is never sent to us."
+        : "Shared pins are offline right now. Pins you add stay in this browser. Use \u201cInvite a friend\u201d to send one. Your location is never sent to us.";
+    }
+    if (spotPrivacy) {
+      spotPrivacy.textContent = state.pinsOnline
+        ? "Pins are shared on the map for everyone. Use \u201cInvite a friend\u201d to send one."
+        : "Shared pins are offline. Pins you add are saved in this browser only.";
+    }
+  }
+
+  function loadSharedPins(opts) {
+    opts = opts || {};
+    var controller = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = null;
+    if (controller) {
+      timer = window.setTimeout(function () {
+        controller.abort();
+      }, 8000);
+    }
+    return apiSend(
+      "GET",
+      "api/pins",
+      null,
+      "Shared pins are offline right now.",
+      controller ? controller.signal : undefined
+    )
+      .then(function (data) {
+        if (timer) window.clearTimeout(timer);
+        var hadLocal = (state.community || []).some(function (spot) {
+          return !spot.shared;
+        });
+        state.pinsOnline = true;
+        setCommunitySpots(applyPinsSnapshot(data));
+        updatePinCopy();
+        if (!opts.silent && !opts.noLocalNotice && hadLocal) {
+          showToast("Shared pins are live. Pins saved earlier in this browser stay local-only.", 4800);
+        }
+        return true;
+      })
+      .catch(function () {
+        if (timer) window.clearTimeout(timer);
+        state.pinsOnline = false;
+        updatePinCopy();
+        return false;
+      });
   }
 
   function nearestTo(origin) {
@@ -439,7 +574,11 @@
   function stallIcon(spot, extraClass) {
     var community = !!spot.community;
     var glyph = '<svg viewBox="0 0 64 64" aria-hidden="true"><use href="#vada-glyph" width="64" height="64"></use></svg>';
-    var className = "stall-marker" + (community ? " is-community" : "") + (extraClass ? " " + extraClass : "");
+    var className =
+      "stall-marker" +
+      (community ? " is-community" : "") +
+      (spot.isPick ? " is-pick" : "") +
+      (extraClass ? " " + extraClass : "");
     return L.divIcon({
       className: className,
       html: '<div class="pin-wrap"><span class="pin-bubble">' + glyph + '</span><span class="pin-tail"></span></div>',
@@ -601,7 +740,7 @@
     var km = state.origin ? distanceKm(state.origin, spot) : null;
     var badge = "SPOTLIGHT";
     if (state.origin && state.nearestId === spot.id) badge = "NEAREST VADA";
-    else if (spot.community) badge = "COMMUNITY PIN";
+    else if (spot.community) badge = spot.isPick ? "COMMUNITY PICK" : "COMMUNITY PIN";
 
     var all = allSpots();
     var index = -1;
@@ -637,7 +776,9 @@
 
     var html = "";
     html += '<div class="result-top">';
-    html += '<span class="ticket-label' + (badge === "COMMUNITY PIN" ? " community" : "") + '">' + badge + "</span>";
+    var badgeClass =
+      badge === "COMMUNITY PICK" ? " community pick" : badge === "COMMUNITY PIN" ? " community" : "";
+    html += '<span class="ticket-label' + badgeClass + '">' + badge + "</span>";
     html += '<span class="ticket-meta">';
     html += '<span class="ticket-token">' + token + "</span>";
     html += '<button type="button" class="result-close" data-action="close-result" aria-label="Close spotlight and show the whole map" title="Close and show the whole map">';
@@ -684,20 +825,66 @@
     }
     html += "</div>";
 
-    if (!spot.community) {
-      html += '<div class="result-report"><button type="button" class="mini-action" data-action="report" aria-label="Report a problem with ' + escapeHtml(spot.name) + '">REPORT A PROBLEM</button></div>';
+    if (spot.community && spot.shared) {
+      var goodCount = spot.votes || 0;
+      var goodVoted = !!spot.youVoted;
+      var goodCountText =
+        goodCount === 0
+          ? "Be the first to say good spot"
+          : goodCount === 1
+            ? "1 person says good spot"
+            : goodCount + " people say good spot";
+      html +=
+        '<div class="goodspot-row">' +
+        '<button type="button" class="goodspot-btn' +
+        (goodVoted ? " is-voted" : "") +
+        '" data-action="good-spot" aria-pressed="' +
+        (goodVoted ? "true" : "false") +
+        '" aria-label="' +
+        (goodVoted ? "Remove your good spot vote from " : "Say good spot for ") +
+        escapeHtml(spot.name) +
+        '">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M7.5 12.2 10.6 15.2 16.5 8.8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+        (goodVoted ? "GOOD SPOT \u00b7 VOTED" : "GOOD SPOT") +
+        "</button>" +
+        '<span class="goodspot-count" role="status">' +
+        goodCountText +
+        "</span>" +
+        "</div>";
     }
 
-    if (spot.community) {
-      html += '<div class="result-community">';
-      html += '<button type="button" class="link-danger" data-action="remove" aria-label="Remove ' + escapeHtml(spot.name) + ' from your community pins">REMOVE PIN</button>';
+    if (!spot.community) {
+      html +=
+        '<div class="result-links">' +
+        '<a class="mini-action" href="rankings.html?stall=' +
+        encodeURIComponent(spot.id) +
+        '" aria-label="Read reviews and vouches for ' +
+        escapeHtml(spot.name) +
+        ' on the People\'s Ranking">REVIEWS &amp; VOUCHES &rarr;</a>' +
+        '<button type="button" class="mini-action" data-action="report" aria-label="Report a problem with ' +
+        escapeHtml(spot.name) +
+        '">REPORT A PROBLEM</button></div>';
+    } else {
+      html += '<div class="result-links">';
+      if (spot.shared && !spot.isYours) {
+        html +=
+          '<button type="button" class="mini-action" data-action="report" aria-label="Report this community pin: ' +
+          escapeHtml(spot.name) +
+          '">REPORT PIN</button>';
+      }
+      if (!spot.shared || spot.isYours) {
+        html +=
+          '<button type="button" class="link-danger" data-action="remove" aria-label="Remove ' +
+          escapeHtml(spot.name) +
+          ' from the map">REMOVE PIN</button>';
+      }
       html += "</div>";
     }
 
     var foot = "";
     if (km != null) foot += "*Straight-line distance from your pin.";
     if (spot.community) {
-      foot += (foot ? " " : "") + "Community pin, saved on this device.";
+      foot += (foot ? " " : "") + (spot.shared ? "Community pin, shared on the map." : "Community pin, saved on this device.");
     } else if (!foot) {
       foot = "Hand-picked and unpaid. Always.";
     }
@@ -713,13 +900,24 @@
   /* ------------------------------------------------------------------------
      Stall reports
      ------------------------------------------------------------------------ */
-  function apiPost(url, payload) {
-    return fetch(url, {
-      method: "POST",
+  function apiSend(method, url, payload, offlineMessage, signal) {
+    var opts = {
+      method: method,
       credentials: "same-origin",
-      headers: { Accept: "application/json", "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    }).then(function (res) {
+      headers: { Accept: "application/json" }
+    };
+    if (signal) opts.signal = signal;
+    if (payload != null) {
+      opts.headers["Content-Type"] = "application/json";
+      opts.body = JSON.stringify(payload);
+    }
+    return fetch(url, opts)
+      .catch(function () {
+        var error = new Error(offlineMessage || "Something went wrong. Try again.");
+        error.status = 0;
+        throw error;
+      })
+      .then(function (res) {
       return res.text().then(function (text) {
         var data = null;
         try {
@@ -729,7 +927,7 @@
         }
         if (!res.ok || !data || data.ok !== true) {
           var error = new Error(
-            data && data.error ? data.error : "Reports are offline right now. Please try again later."
+            data && data.error ? data.error : offlineMessage || "Something went wrong. Try again."
           );
           error.status = res.status;
           throw error;
@@ -737,6 +935,10 @@
         return data;
       });
     });
+  }
+
+  function apiPost(url, payload) {
+    return apiSend("POST", url, payload, "Reports are offline right now. Please try again later.");
   }
 
   function selectedReportReason() {
@@ -770,7 +972,8 @@
   }
 
   function openReportDialog(spot) {
-    if (!reportDialog || !spot || spot.community) return;
+    if (!reportDialog || !spot) return;
+    if (spot.community && !spot.shared) return;
     if (reportDialog.open) return;
     reportStallId = spot.id;
     resetReportState();
@@ -828,7 +1031,7 @@
     }
 
     var spot = reportStallId ? getSpot(reportStallId) : null;
-    if (!spot || spot.community) return;
+    if (!spot || (spot.community && !spot.shared)) return;
 
     reportBusy = true;
     if (submitReportBtn) {
@@ -836,7 +1039,10 @@
       submitReportBtn.textContent = "SENDING\u2026";
     }
 
-    apiPost("api/stall-report", { stallId: spot.id, reason: reason, details: rawDetails })
+    var request = spot.community
+      ? apiPost("api/pin-report", { pinId: spot.id, reason: reason, details: rawDetails })
+      : apiPost("api/stall-report", { stallId: spot.id, reason: reason, details: rawDetails });
+    request
       .then(function (data) {
         var already = !!(data && data.already);
         var name = spot.name;
@@ -928,6 +1134,13 @@
         } else if (spot.community) {
           meta += '<span class="hit-dot" aria-hidden="true">•</span><em class="hit-try">Pinned by a vada fan</em>';
         }
+        if (spot.community && spot.shared && spot.votes > 0) {
+          meta +=
+            '<span class="hit-dot" aria-hidden="true">•</span><em class="hit-try hit-goodspots">★ ' +
+            spot.votes +
+            (spot.votes === 1 ? " good spot" : " good spots") +
+            "</em>";
+        }
 
         html +=
           '<button type="button" class="hit-item' +
@@ -944,7 +1157,13 @@
           '<span class="hit-name"><span class="hit-name-text">' +
           escapeHtml(spot.name) +
           "</span>" +
-          (spot.community ? '<span class="pin-badge">COMMUNITY</span>' : "") +
+          (spot.community
+            ? '<span class="pin-badge' +
+              (spot.isPick ? " is-pick" : "") +
+              '">' +
+              (spot.isPick ? "COMMUNITY PICK" : "COMMUNITY") +
+              "</span>"
+            : "") +
           "</span>" +
           '<span class="hit-meta">' +
           meta +
@@ -1397,6 +1616,11 @@
   function resetDialogState() {
     if (!spotForm) return;
     spotForm.reset();
+    if (errSpotForm) errSpotForm.textContent = "";
+    if (!spotBusy && submitSpotBtn) {
+      submitSpotBtn.disabled = false;
+      submitSpotBtn.textContent = "PIN IT TO THE MAP";
+    }
     setFieldError(fieldName, errName, spotName, "");
     setFieldError(fieldArea, errArea, spotArea, "");
     setFieldError(fieldNote, errNote, spotNote, "");
@@ -1554,11 +1778,7 @@
     };
   }
 
-  function onSubmit(event) {
-    if (event) event.preventDefault();
-    var values = validateForm();
-    if (!values) return;
-
+  function finishLocalPin(values) {
     var spot = {
       id: makeId(),
       name: values.name,
@@ -1568,6 +1788,10 @@
       note: values.note,
       addedBy: values.addedBy,
       community: true,
+      shared: false,
+      votes: 0,
+      isPick: false,
+      youVoted: false,
       addedAt: Date.now()
     };
 
@@ -1594,9 +1818,86 @@
     focusResultCard();
 
     if (saved) {
-      showToast(spot.name + " is on the radar!");
+      showToast(spot.name + " is on the radar! Saved in this browser only.", 4200);
     } else {
       showToast(spot.name + " is on the radar for this visit only. This browser blocked local storage.", 5200);
+    }
+  }
+
+  function createSharedPin(values, onCreated) {
+    spotBusy = true;
+    if (submitSpotBtn) {
+      submitSpotBtn.disabled = true;
+      submitSpotBtn.textContent = "PINNING\u2026";
+    }
+    apiSend(
+      "POST",
+      "api/pins",
+      {
+        name: values.name,
+        area: values.area,
+        note: values.note,
+        addedBy: values.addedBy,
+        lat: values.lat,
+        lng: values.lng
+      },
+      "Shared pins are offline right now. Please try again later."
+    )
+      .then(function (data) {
+        spotBusy = false;
+        if (submitSpotBtn) {
+          submitSpotBtn.disabled = false;
+          submitSpotBtn.textContent = "PIN IT TO THE MAP";
+        }
+        var createdId = data && typeof data.created === "string" ? data.created : "";
+        setCommunitySpots(applyPinsSnapshot(data));
+        var spot = createdId ? getSpot(createdId) : null;
+        if (!spot) {
+          if (typeof onCreated === "function") onCreated(null);
+          else showToast("Pin saved!");
+          return;
+        }
+        if (typeof onCreated === "function") {
+          onCreated(spot);
+          return;
+        }
+        state.selectedId = spot.id;
+        applyMarkerStates();
+        renderRoute();
+        renderResult();
+        renderList({ scrollActive: true });
+        if (state.origin) fitOriginAndSpot(spot);
+        else focusSpot(spot);
+        closeDialog();
+        if (isMobile()) scrollToEl(mapWrap);
+        else scrollToEl($("explorer"));
+        focusResultCard();
+        showToast(spot.name + " is on the radar!");
+      })
+      .catch(function (err) {
+        spotBusy = false;
+        if (submitSpotBtn) {
+          submitSpotBtn.disabled = false;
+          submitSpotBtn.textContent = "PIN IT TO THE MAP";
+        }
+        if (typeof onCreated === "function") {
+          showToast(err && err.message ? err.message : "Could not add that shared pin. Try again.", 4600);
+        } else if (errSpotForm) {
+          errSpotForm.textContent = err && err.message ? err.message : "Could not save the pin. Try again.";
+        }
+      });
+  }
+
+  function onSubmit(event) {
+    if (event) event.preventDefault();
+    if (spotBusy) return;
+    var values = validateForm();
+    if (!values) return;
+    if (errSpotForm) errSpotForm.textContent = "";
+    if (state.pinsOnline) {
+      createSharedPin(values);
+    } else {
+      finishLocalPin(values);
     }
   }
 
@@ -1723,6 +2024,19 @@
     clearUrlParam("pin");
     clearUrlParam("stall");
 
+    if (/^c_[a-z0-9]{4,30}$/.test(code)) {
+      var shared = getSpot(code);
+      if (shared && shared.community && shared.shared) {
+        showLoadedSpot(shared, { fly: true });
+        showToast("Showing " + shared.name + " on the map.", 4200);
+      } else if (state.pinsOnline) {
+        showToast("That shared pin is not on the map anymore.", 4200);
+      } else {
+        showToast("Shared pins need the live server. Try again soon.", 4200);
+      }
+      return;
+    }
+
     var data = decodePin(code);
     if (!data) {
       showToast("That shared pin link looks broken, so nothing was added.", 4200);
@@ -1737,7 +2051,19 @@
 
     if (existing) {
       showLoadedSpot(existing);
-      showToast("That pin is already on your radar \u2014 showing it now.", 4200);
+      showToast("That pin is already on the radar \u2014 showing it now.", 4200);
+      return;
+    }
+
+    if (state.pinsOnline) {
+      createSharedPin(data, function (spot) {
+        if (!spot) {
+          showToast("Could not add that shared pin. Try again.", 4600);
+          return;
+        }
+        showLoadedSpot(spot, { fly: true });
+        showToast("Shared pin added: " + spot.name + ".", 4200);
+      });
       return;
     }
 
@@ -1750,6 +2076,10 @@
       note: data.note,
       addedBy: data.addedBy,
       community: true,
+      shared: false,
+      votes: 0,
+      isPick: false,
+      youVoted: false,
       addedAt: Date.now()
     };
 
@@ -1807,6 +2137,7 @@
   function spotShareUrl(spot) {
     var base = window.location.href.split("#")[0].split("?")[0];
     if (spot.community) {
+      if (spot.shared) return base + "?pin=" + encodeURIComponent(spot.id) + "#vada-map";
       var code = encodePin(spot);
       if (!code) return "";
       return base + "?pin=" + encodeURIComponent(code) + "#vada-map";
@@ -1856,9 +2187,89 @@
     copyShareInvite(message, url);
   }
 
+  function toggleGoodSpot(id, actionEl) {
+    var spot = getSpot(id);
+    if (!spot || !spot.community || !spot.shared) return;
+    if (pinVoteBusyId) return;
+    if (!state.pinsOnline) {
+      showToast("Shared pins are offline right now. Try again soon.");
+      return;
+    }
+    var hadFocus = !!(actionEl && document.activeElement === actionEl);
+    pinVoteBusyId = id;
+    if (actionEl) {
+      actionEl.setAttribute("aria-busy", "true");
+      actionEl.classList.add("is-busy");
+    }
+    var request = spot.youVoted
+      ? apiSend(
+          "DELETE",
+          "api/pins/vote?pinId=" + encodeURIComponent(id),
+          null,
+          "Shared pins are offline right now. Please try again later."
+        )
+      : apiSend(
+          "POST",
+          "api/pins/vote",
+          { pinId: id },
+          "Shared pins are offline right now. Please try again later."
+        );
+    request
+      .then(function (data) {
+        pinVoteBusyId = null;
+        setCommunitySpots(applyPinsSnapshot(data));
+        var updated = getSpot(id);
+        if (updated) {
+          showToast(updated.youVoted ? "Good spot! Counted for " + updated.name + "." : "Good spot vote removed.");
+        }
+        if (hadFocus && resultBody) {
+          var next = resultBody.querySelector('[data-action="good-spot"]');
+          if (next) {
+            try {
+              next.focus({ preventScroll: true });
+            } catch (err) {
+              next.focus();
+            }
+          }
+        }
+      })
+      .catch(function (err) {
+        pinVoteBusyId = null;
+        if (actionEl) {
+          actionEl.removeAttribute("aria-busy");
+          actionEl.classList.remove("is-busy");
+        }
+        showToast(err && err.message ? err.message : "Could not save your good spot vote. Try again.", 4200);
+      });
+  }
+
   function removeSpot(id) {
     var spot = getSpot(id);
     if (!spot || !spot.community) return;
+    if (spot.shared) {
+      if (pinRemoveBusyId) return;
+      var sharedOk = window.confirm('Remove "' + spot.name + '" from the map?\n\nThis removes the pin for everyone.');
+      if (!sharedOk) return;
+      pinRemoveBusyId = id;
+      apiSend(
+        "DELETE",
+        "api/pins?pinId=" + encodeURIComponent(id),
+        null,
+        "Shared pins are offline right now. Please try again later."
+      )
+        .then(function (data) {
+          pinRemoveBusyId = null;
+          if (state.selectedId === id) state.selectedId = null;
+          setCommunitySpots(applyPinsSnapshot(data));
+          focusMapOrFirstHit();
+          showToast("Pin removed from the map.");
+        })
+        .catch(function (err) {
+          pinRemoveBusyId = null;
+          showToast(err && err.message ? err.message : "Could not remove the pin. Try again.", 4200);
+        });
+      return;
+    }
     var ok = window.confirm('Remove "' + spot.name + '" from your community pins?\n\nThis only affects this browser.');
     if (!ok) return;
     var hadResultFocus = !!(document.activeElement && document.activeElement.closest && document.activeElement.closest("#resultBody"));
@@ -1910,6 +2321,18 @@
       btn.addEventListener("click", onFindClick);
     });
 
+    window.addEventListener("online", function () {
+      loadSharedPins({ silent: state.pinsOnline }).then(function (ok) {
+        if (ok) importSharedPinFromUrl();
+      });
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState !== "visible") return;
+      if ((dialog && dialog.open) || (reportDialog && reportDialog.open)) return;
+      if (spotBusy || reportBusy || pinVoteBusyId || pinRemoveBusyId) return;
+      loadSharedPins({ silent: true });
+    });
+
     if (landmarkSelect) landmarkSelect.addEventListener("change", onLandmarkChange);
 
     var zoomInBtn = $("zoomIn");
@@ -1934,6 +2357,8 @@
           if (state.selectedId) shareSpot(state.selectedId);
         } else if (action === "remove") {
           if (state.selectedId) removeSpot(state.selectedId);
+        } else if (action === "good-spot") {
+          if (state.selectedId) toggleGoodSpot(state.selectedId, actionEl);
         } else if (action === "report") {
           if (state.selectedId) openReportDialog(getSpot(state.selectedId));
         }
@@ -2077,8 +2502,12 @@
     renderResult();
     renderList({ scrollActive: false });
     bindEvents();
-    importSharedPinFromUrl();
-    if (!state.selectedId) importSharedStallFromUrl();
+    updatePinCopy();
+    var openedFromLink = /[?&](stall|pin)=/.test(window.location.search);
+    importSharedStallFromUrl();
+    loadSharedPins({ noLocalNotice: openedFromLink }).then(function () {
+      importSharedPinFromUrl();
+    });
   }
 
   init();

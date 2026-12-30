@@ -539,7 +539,8 @@
         <div class="footer-col">
           <h3>The fine print</h3>
           <p>This is a hand-picked list of famous stalls, not every vada pav in Mumbai. Pins are approximate and hours can change, so check before you travel.</p>
-          <p>Community pins are saved only in this browser. Use “Invite a friend” to send one. Your location is never sent to us.</p>
+          <p id="footerPinNote">Shared pins are offline right now. Pins you add stay in this browser. Use “Invite a friend” to send one. Your location is never sent to us.</p>
+          <p class="install-note">Keep it handy: add Vada Radar to your home screen from your browser menu. On iPhone, tap Share → Add to Home screen.</p>
         </div>
 
         <div class="footer-col">
@@ -628,10 +629,12 @@
         <p class="picker-status" id="pickerStatus" role="status" aria-live="polite" data-tone="idle">Tap the map to drop a pin. Use + / −, scroll or pinch to zoom in close.</p>
       </div>
 
+      <p class="field-error spot-form-error" id="errSpotForm" role="alert"></p>
+
       <div class="modal-foot">
         <p class="modal-privacy">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>
-          Pins are saved in this browser only. Use “Invite a friend” to send one.
+          <span id="spotPrivacy">Shared pins are offline. Pins you add are saved in this browser only.</span>
         </p>
         <div class="modal-actions">
           <button type="button" class="btn btn-ghost" id="cancelDialog">CANCEL</button>

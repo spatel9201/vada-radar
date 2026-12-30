@@ -1167,6 +1167,20 @@ button {
 .stall-marker.is-community.is-selected .pin-tail {
   background: var(--blue);
 }
+.stall-marker.is-community.is-pick .pin-bubble {
+  background: var(--yellow);
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(27, 108, 168, 0.35), 2px 3px 0 rgba(27, 23, 18, 0.3);
+}
+.stall-marker.is-community.is-pick .pin-tail {
+  background: var(--blue);
+}
+.stall-marker.is-community.is-pick.is-selected .pin-bubble {
+  background: var(--blue);
+  color: var(--paper-2);
+  border-color: var(--ink);
+  box-shadow: 3px 4px 0 var(--ink), 0 0 0 5px rgba(27, 108, 168, 0.28);
+}
 .stall-marker.is-picker .pin-bubble {
   background: var(--yellow);
   border-color: var(--blue);
@@ -1359,6 +1373,11 @@ button {
   background: var(--blue);
   color: var(--paper-2);
 }
+.ticket-label.community.pick {
+  background: var(--yellow);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--blue);
+}
 .ticket-token {
   font-family: var(--font-mono);
   font-size: 9px;
@@ -1538,12 +1557,6 @@ button {
 .btn-small-ghost:hover {
   background: var(--yellow);
 }
-.result-community {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 12px;
-  padding-top: 0;
-}
 .link-danger {
   display: inline-flex;
   align-items: center;
@@ -1575,12 +1588,67 @@ button {
   letter-spacing: 0.01em;
   color: var(--ink-soft);
 }
-.result-report {
+.result-links {
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
 }
-.result-report .mini-action {
+.result-links .mini-action {
   margin: 0;
+}
+.result-links .link-danger {
+  margin-left: auto;
+}
+.goodspot-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.goodspot-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper-2);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  box-shadow: 2px 2px 0 var(--ink);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+}
+.goodspot-btn svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.goodspot-btn:hover {
+  background: var(--yellow-soft);
+}
+.goodspot-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+.goodspot-btn.is-voted {
+  background: var(--yellow);
+}
+.goodspot-btn[aria-busy="true"] {
+  opacity: 0.65;
+  cursor: wait;
+}
+.goodspot-count {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink-soft);
 }
 
 /* ---------- Hit list ---------- */
@@ -1822,6 +1890,11 @@ button {
   letter-spacing: 0.05em;
   line-height: 1.25;
   white-space: nowrap;
+}
+.pin-badge.is-pick {
+  background: var(--yellow);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--blue);
 }
 .hit-meta {
   display: flex;
@@ -2140,6 +2213,17 @@ button {
   font-size: 13px;
   line-height: 1.6;
   color: #d8cdb9;
+}
+.footer-col p.install-note {
+  margin-top: 2px;
+  padding-left: 11px;
+  border-left: 3px solid var(--yellow);
+  color: #f1e7d2;
+}
+@media (display-mode: standalone) {
+  .install-note {
+    display: none;
+  }
 }
 .source-list {
   list-style: none;
@@ -2566,6 +2650,10 @@ button {
 }
 .report-form-error {
   margin: -4px 0 0;
+}
+.spot-form-error {
+  grid-column: 1 / -1;
+  margin: -8px 0 0;
 }
 .report-form .modal-foot {
   padding-top: 12px;

@@ -3,10 +3,14 @@
 
    Reads and edits the same SQLite file as server.js. Zero dependencies.
 
-     bun moderate.js list                  List reviews (most reported first)
-     bun moderate.js remove <id>           Delete a review and its reports
-     bun moderate.js reports               List stall reports (most reported first)
-     bun moderate.js clear-reports <id>    Delete stall reports for a stall
+     bun moderate.js list                   List reviews (most reported first)
+     bun moderate.js remove <id>            Delete a review and its reports
+     bun moderate.js reports                List stall reports (most reported first)
+     bun moderate.js clear-reports <id>     Delete stall reports for a stall
+     bun moderate.js pins                   List community pins, good spots, reports
+     bun moderate.js pin-reports            List pin reports with details
+     bun moderate.js remove-pin <id>        Delete a pin, its votes and reports
+     bun moderate.js clear-pin-reports <id> Delete pin reports for a pin
 
    Reports are stored in SQLite only. Nothing is emailed automatically, so run
    this tool on the server folder to see what came in.
@@ -148,13 +152,121 @@ if (command === "list") {
       console.log(`No stall reports for ${stallLabel(stallId)}.`);
     }
   }
+} else if (command === "pins") {
+  let rows = [];
+  try {
+    rows = db
+      .query(
+        `SELECT p.id, p.name, p.area, p.added_by, p.lat, p.lng, p.created_at,
+                (SELECT COUNT(*) FROM community_pin_votes v WHERE v.pin_id = p.id) AS votes,
+                (SELECT COUNT(*) FROM community_pin_reports r WHERE r.pin_id = p.id) AS reports
+         FROM community_pins p
+         ORDER BY votes DESC, p.created_at DESC`
+      )
+      .all();
+  } catch (err) {
+    if (!/no such table/i.test(err.message || "")) throw err;
+  }
+  if (!rows.length) {
+    console.log("No community pins yet.");
+  } else {
+    console.log(`${rows.length} community pin(s):\n`);
+    for (const row of rows) {
+      console.log(
+        `${row.name} (${row.id})  good spots: ${row.votes}  reports: ${row.reports}` +
+          (row.reports ? "  <-- check pin-reports" : "")
+      );
+      console.log(
+        `    area: ${row.area}` +
+          (row.added_by ? `  by: ${row.added_by}` : "") +
+          `  added: ${shortTime(row.created_at)} UTC  at ${Number(row.lat).toFixed(5)}, ${Number(row.lng).toFixed(5)}`
+      );
+    }
+  }
+} else if (command === "pin-reports") {
+  let rows = [];
+  const pinNames = {};
+  try {
+    rows = db
+      .query("SELECT pin_id, reason, details, created_at FROM community_pin_reports ORDER BY created_at DESC, id DESC")
+      .all();
+    for (const row of db.query("SELECT id, name FROM community_pins").all()) pinNames[row.id] = row.name;
+  } catch (err) {
+    if (!/no such table/i.test(err.message || "")) throw err;
+  }
+  if (!rows.length) {
+    console.log("No pin reports yet.");
+  } else {
+    const byPin = new Map();
+    for (const row of rows) {
+      if (!byPin.has(row.pin_id)) byPin.set(row.pin_id, []);
+      byPin.get(row.pin_id).push(row);
+    }
+    const groups = [...byPin.entries()].sort(
+      (a, b) => b[1].length - a[1].length || b[1][0].created_at - a[1][0].created_at
+    );
+    console.log(`${rows.length} pin report(s) across ${groups.length} pin(s):\n`);
+    for (const [pinId, list] of groups) {
+      const label = pinNames[pinId] ? `${pinNames[pinId]} (${pinId})` : pinId;
+      console.log(`${label}  reports: ${list.length}`);
+      for (const row of list) {
+        console.log(
+          `  ${shortTime(row.created_at)} UTC · ${row.reason}` + (row.details ? ` · ${row.details}` : "")
+        );
+      }
+      console.log("");
+    }
+  }
+} else if (command === "remove-pin") {
+  const id = process.argv[3];
+  if (!id) {
+    console.error("Usage: bun moderate.js remove-pin <pinId>");
+    process.exitCode = 1;
+  } else {
+    let result = { changes: 0 };
+    try {
+      db.query("DELETE FROM community_pin_votes WHERE pin_id = ?").run(id);
+      db.query("DELETE FROM community_pin_reports WHERE pin_id = ?").run(id);
+      result = db.query("DELETE FROM community_pins WHERE id = ?").run(id);
+    } catch (err) {
+      if (!/no such table/i.test(err.message || "")) throw err;
+    }
+    if (result.changes) {
+      console.log(`Removed community pin ${id}.`);
+    } else {
+      console.error(`No community pin with id ${id}.`);
+      process.exitCode = 1;
+    }
+  }
+} else if (command === "clear-pin-reports") {
+  const id = process.argv[3];
+  if (!id) {
+    console.error("Usage: bun moderate.js clear-pin-reports <pinId>");
+    process.exitCode = 1;
+  } else {
+    let result = { changes: 0 };
+    try {
+      result = db.query("DELETE FROM community_pin_reports WHERE pin_id = ?").run(id);
+    } catch (err) {
+      if (!/no such table/i.test(err.message || "")) throw err;
+    }
+    if (result.changes) {
+      console.log(`Cleared ${result.changes} report(s) for pin ${id}.`);
+    } else {
+      console.log(`No pin reports for ${id}.`);
+    }
+  }
 } else {
   console.log(
     "Usage:\n" +
       "  bun moderate.js list                   List reviews with report counts\n" +
       "  bun moderate.js remove <id>            Delete a review and its reports\n" +
       "  bun moderate.js reports                List stall reports with details\n" +
-      "  bun moderate.js clear-reports <id>     Delete stall reports for a stall"
+      "  bun moderate.js clear-reports <id>     Delete stall reports for a stall\n" +
+      "  bun moderate.js pins                   List community pins, good spots, reports\n" +
+      "  bun moderate.js pin-reports            List pin reports with details\n" +
+      "  bun moderate.js remove-pin <id>        Delete a pin, its votes and reports\n" +
+      "  bun moderate.js clear-pin-reports <id> Delete pin reports for a pin"
   );
 }
 

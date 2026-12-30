@@ -573,6 +573,10 @@
 .rank-row.is-top {
   box-shadow: 4px 4px 0 var(--ink);
 }
+.rank-row.is-target {
+  border-color: var(--red);
+  box-shadow: 4px 4px 0 var(--red);
+}
 .rank-num {
   flex: none;
   width: 40px;

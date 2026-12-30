@@ -103,6 +103,14 @@
   var lastSignature = "";
   var toastTimer = null;
   var state = { query: "" };
+  var deepLinkStallId = null;
+  try {
+    deepLinkStallId = new URLSearchParams(window.location.search).get("stall");
+  } catch (err) {
+    deepLinkStallId = null;
+  }
+  var deepLinkHandled = false;
+  var targetStallId = null;
 
   var ctx = {
     vouch: { stallId: null, selected: [], wasVoted: false, busy: false, scope: "leaderboard" },
@@ -339,6 +347,7 @@
     renderPodium();
     renderBoard();
     restoreListFocus(focusInfo);
+    openDeepLinkedStall();
 
     if (
       opts &&
@@ -530,6 +539,7 @@
     return (
       '<li class="rank-row' +
       (row.rank && row.rank <= 3 ? " is-top" : "") +
+      (row.id === targetStallId ? " is-target" : "") +
       '" data-stall-id="' +
       escapeHtml(row.id) +
       '">' +
@@ -884,6 +894,40 @@
     renderReviewList(stat);
 
     openRankDialog(reviewDialog, null);
+  }
+
+  function rowForStall(stallId) {
+    if (!leaderboard) return null;
+    var rows = leaderboard.querySelectorAll(".rank-row");
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].getAttribute("data-stall-id") === stallId) return rows[i];
+    }
+    return null;
+  }
+
+  function openDeepLinkedStall() {
+    if (!deepLinkStallId || deepLinkHandled || !snapshot) return;
+    deepLinkHandled = true;
+    if (
+      !Object.prototype.hasOwnProperty.call(STALL_BY_ID, deepLinkStallId) ||
+      !Object.prototype.hasOwnProperty.call(statsById, deepLinkStallId)
+    ) {
+      showToast("That stall is not on the board.");
+      return;
+    }
+
+    targetStallId = deepLinkStallId;
+    var row = rowForStall(deepLinkStallId);
+    if (row) {
+      row.classList.add("is-target");
+      try {
+        row.scrollIntoView({ block: "center" });
+      } catch (err) {
+        /* Older browsers: skip the scroll. */
+      }
+    }
+    var opener = row ? row.querySelector('button[data-action="review"]') : null;
+    openReviewDialog(deepLinkStallId, opener);
   }
 
   function onReviewSubmit(event) {

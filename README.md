@@ -2,14 +2,14 @@
 
 A fun Mumbai vada pav locator and the live **People's Ranking** board.
 
-- **Map page** (`index.html`): 40+ hand-picked stalls across Mumbai and MMR (outlets of the same brand get their own entry), landmarks, GPS nearest-stall, search, and your own community pins saved in this browser. Every stall card has an **Invite a friend** button: it opens the phone share sheet or copies a short "meet me" invite with a link back to that stall. Every curated stall card also has a **Report a problem** button (closed, moved, wrong timings, wrong details, or something else); reports go to the server for checking. The pin picker has + / − and reset controls (plus wheel and pinch zoom) so you can mark an exact spot without location access.
+- **Map page** (`index.html`): 40+ hand-picked stalls across Mumbai and MMR (outlets of the same brand get their own entry), landmarks, GPS nearest-stall, search, and community pins shared by everyone (with “Good spot” votes and a **Community pick** badge at 3 votes). Every stall card has an **Invite a friend** button: it opens the phone share sheet or copies a short "meet me" invite with a link back to that stall. Every curated stall card has a **Report a problem** button (closed, moved, wrong timings, wrong details, or something else); shared pins added by other people have a **Report pin** button, and you can remove pins you added. Reports go to the server for checking. It also has a **Reviews & vouches** link that opens the Rankings page at that stall (`rankings.html?stall=<id>`). The footer has a short note on adding the site to a phone's home screen. The pin picker has + / − and reset controls (plus wheel and pinch zoom) so you can mark an exact spot without location access.
 - **Rankings page** (`rankings.html`): live votes ("vouches"), best-part highlights (the vada, crust, dry garlic chutney, green chutney, sweet chutney, paisa vasool), and short reviews. Pick as many best-part tags as fit — no two-tag limit.
 
 ## Try it online
 
 The site's new home is <https://vadaradar.com/>. It is set up for Cloudflare Workers as static assets, with auto-deploys from `main` once the Worker is connected (see [Deploy to Cloudflare](#deploy-to-cloudflare)). The old GitHub Pages copy at <https://spatel9201.github.io/vada-radar/> still works.
 
-Static hosts serve files only, so the rankings page (for example at <https://vadaradar.com/rankings>) shows "The live tally is offline." until the tally moves to a hosted API (Cloudflare Workers + D1). Run the Bun server below for the full map and live rankings locally.
+Static hosts serve files only, so the rankings page (for example at <https://vadaradar.com/rankings>) shows "The live tally is offline." until the tally moves to a hosted API (Cloudflare Workers + D1). On a static host the map still works, but community pins stay in each visitor's browser and Good spot votes are off. Run the Bun server below for the full shared map and live rankings.
 
 ## Run it
 
@@ -23,7 +23,7 @@ bun server.js
 
 Open <http://127.0.0.1:4173/> for the map and <http://127.0.0.1:4173/rankings> for the live board.
 
-The rankings need this server because counts live in SQLite. If you upload only the static files to a static host, the map still works and the rankings page shows a clear offline notice instead of fake numbers.
+The rankings, shared community pins, Good spot votes and reports need this server because data lives in SQLite. If you upload only the static files to a static host, the map still works with pins saved in the browser only, and the rankings page shows a clear offline notice instead of fake numbers.
 
 ### Settings (environment variables)
 
@@ -34,13 +34,13 @@ The rankings need this server because counts live in SQLite. If you upload only 
 | `VADA_DB` | `vada-radar.sqlite` | SQLite file, relative to where you start the server. `:memory:` makes a throwaway tally |
 | `VADA_SALT` | generated | Stable salt for network hashes. If unset, one random salt is generated and kept in the database |
 | `TRUST_PROXY` | off | Set to `1` behind a reverse proxy to read the client IP from `X-Forwarded-For` (and HTTPS from `X-Forwarded-Proto`) |
-| `VADA_REPORT_WEBHOOK` | off | Optional webhook URL. Each new review or stall report sends a JSON POST there (with `text` and `content` fields for chat bots that use incoming webhooks) |
+| `VADA_REPORT_WEBHOOK` | off | Optional webhook URL. Each new review, stall report or pin report sends a JSON POST there (with `text` and `content` fields for chat bots that use incoming webhooks) |
 
 If you expose the server to the internet, run it behind HTTPS (for example a reverse proxy) so the voter cookie gets its `Secure` flag, and back up the `.sqlite` file (plus `-wal`/`-shm` while it is running).
 
 ## Deploy to Cloudflare
 
-The repo deploys as a static-assets-only Worker. No server code runs there yet, so the map works and the rankings page shows its offline notice.
+The repo deploys as a static-assets-only Worker. No server code runs there yet, so the map works (pins stay in each browser) and the rankings page shows its offline notice.
 
 | File | Role |
 | --- | --- |
@@ -72,6 +72,8 @@ On Cloudflare, `.assetsignore` limits the upload to the same eight site files pl
 - **Best-part highlights count people, not clicks.** Pick any number of best parts; a voter who picks the same tag in both a vouch and a review counts once for that tag.
 - **Daily per-network caps.** One network can add at most 20 new devices, 60 new vouches and 20 new reviews per 24 hours. IPv6 addresses are grouped by `/64` prefix so rotating the lower bits does not reset the quota.
 - **Short-term rate limits.** 60 vouch writes and 12 review writes per network per 10 minutes; 30 review reports and 20 stall reports per network per day. Writes must come from the same origin.
+- **One Good spot per pin per device.** Votes use the same cookie voter id as the ranking. A pin becomes a **Community pick** at 3 Good spot votes and loses the badge if votes fall below 3. A creator can remove their own pin at any time.
+- **Pin limits.** Per network: 10 new pins and 60 new Good spot votes per 24 hours, 12 pin writes and 60 Good spot changes per 10 minutes, and 20 pin reports per day. Pin names top out at 48 characters, areas at 64, notes at 140 and names at 24; links are blocked in pins and reports.
 - **Clean input, clean output.** Names are optional (max 24 chars), reviews are 4–280 chars and cannot contain links (`http://`, `https://`, `www.`). Reviews and names are stored as plain text and escaped on render, never treated as HTML.
 - **Honest limits.** No system is perfect: someone with many devices across many networks could still stuff the ballot. These checks stop casual spam and keep the board honest enough for Mumbai food gossip. This is a fun poll, not a scientific survey.
 
@@ -79,23 +81,27 @@ To change the limits, edit `LIMITS` at the top of `server.js`.
 
 ## Moderation
 
-Every review written by someone else has a **Report** button, and every curated stall card has a **Report a problem** button (permanently closed, moved, wrong timings, wrong details, or something else). Reports do not hide anything automatically (so nobody can silence a rival with one click). They are stored in SQLite for the operator. New reports print a line in the server log, and if `VADA_REPORT_WEBHOOK` is set, the server also POSTs a small JSON alert to that URL. No email is sent by default. You can also list everything in the server folder with the same `VADA_DB` value as the running server:
+Every review written by someone else has a **Report** button, every curated stall card has a **Report a problem** button (permanently closed, moved, wrong timings, wrong details, or something else), and every shared pin added by someone else has a **Report pin** button. Reports do not hide anything automatically (so nobody can silence a rival with one click). They are stored in SQLite for the operator. New reports print a line in the server log, and if `VADA_REPORT_WEBHOOK` is set, the server also POSTs a small JSON alert to that URL. No email is sent by default. You can also list everything in the server folder with the same `VADA_DB` value as the running server:
 
 ```bash
-bun moderate.js list                     # reviews, most reported first
-bun moderate.js remove <id>              # delete a review and its reports
-bun moderate.js reports                  # stall reports, most reported stall first
-bun moderate.js clear-reports <stallId>  # delete stall reports after checking
+bun moderate.js list                            # reviews, most reported first
+bun moderate.js remove <id>                     # delete a review and its reports
+bun moderate.js reports                         # stall reports, most reported stall first
+bun moderate.js clear-reports <stallId>         # delete stall reports after checking
+bun moderate.js pins                            # community pins, good spots and report counts
+bun moderate.js remove-pin <pinId>              # delete a pin, its votes and its reports
+bun moderate.js pin-reports                     # pin reports with details
+bun moderate.js clear-pin-reports <pinId>       # delete pin reports after checking
 ```
 
-Run `bun moderate.js` with no arguments for usage. Stall reports need the Bun server; on a static-only host the report form shows an offline message.
+Run `bun moderate.js` with no arguments for usage. Reports, shared pins and Good spot votes need the Bun server; on a static-only host the report form shows an offline message and pins stay in the browser.
 
 ## Files
 
 | File | Role |
 | --- | --- |
-| `server.js` | Bun static server + SQLite + `/api/rankings`, `/api/vote`, `/api/review`, `/api/review/report`, `/api/stall-report` |
-| `moderate.js` | Operator CLI to list reviews and stall reports, remove reviews and clear stall reports |
+| `server.js` | Bun static server + SQLite + `/api/rankings`, `/api/vote`, `/api/review`, `/api/review/report`, `/api/stall-report`, `/api/pins`, `/api/pins/vote`, `/api/pin-report` |
+| `moderate.js` | Operator CLI to list reviews, stall reports and pins, remove reviews and pins, and clear reports |
 | `index.html`, `styles.css`, `app.js` | Map page |
 | `rankings.html`, `rankings.css`, `rankings.js` | Live ranking page |
 | `data.js` | Shared stall data and best-part tags (used by browser and server) |
@@ -103,6 +109,6 @@ Run `bun moderate.js` with no arguments for usage. Stall reports need the Bun se
 | `assets/` | Fonts, Leaflet, favicon and icons (all local; only map tiles come from OpenStreetMap) |
 | `wrangler.jsonc`, `.assetsignore` | Cloudflare Workers static-assets config and upload exclusions |
 
-Share links use `/?stall=<id>` for a curated stall or `/?pin=<code>` for a community pin; the map opens with that spot selected.
+Share links use `/?stall=<id>` for a curated stall or `/?pin=<pinId>` for a shared community pin (legacy local pins still use `/?pin=<code>`); the map opens with that spot selected. Rankings links accept `rankings.html?stall=<id>` (or `/rankings?stall=<id>`) and open that stall's review dialog once the live tally is running. Both footers hide the home-screen note when the site already runs as an installed app.
 
-Community pins are local to each browser (`localStorage`) and are not part of the ranking.
+Community pins are shared through the Bun server when it is running. If the pin API is offline, new pins fall back to this browser's `localStorage` and are marked as local-only; pins saved earlier in a browser stay visible as local-only next to shared pins. Community pins are not part of the stall ranking.

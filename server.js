@@ -27,6 +27,9 @@
    - Readers can report a problem with a curated stall (closed, moved,
      wrong timings, wrong details, other). Reports are kept for the
      operator to check with `bun moderate.js reports`.
+   - Community pins are shared. Anyone can add a pin, give one "Good spot"
+     vote per pin, report a pin, or remove a pin they created. Three Good
+     spot votes mark a pin as a Community pick.
    - No emails, accounts or location data are collected for rankings.
    ========================================================================== */
 
@@ -47,10 +50,15 @@ const LIMITS = {
   newVotersPerIp: { limit: 20, windowMs: DAY_MS },
   newVotesPerIp: { limit: 60, windowMs: DAY_MS },
   newReviewsPerIp: { limit: 20, windowMs: DAY_MS },
+  newPinsPerIp: { limit: 10, windowMs: DAY_MS },
+  newPinVotesPerIp: { limit: 60, windowMs: DAY_MS },
   voteWrites: { limit: 60, windowMs: 10 * 60 * 1000 },
   reviewWrites: { limit: 12, windowMs: 10 * 60 * 1000 },
+  pinWrites: { limit: 12, windowMs: 10 * 60 * 1000 },
+  pinVotes: { limit: 60, windowMs: 10 * 60 * 1000 },
   reviewReports: { limit: 30, windowMs: DAY_MS },
-  stallReports: { limit: 20, windowMs: DAY_MS }
+  stallReports: { limit: 20, windowMs: DAY_MS },
+  pinReports: { limit: 20, windowMs: DAY_MS }
 };
 
 const MAX_NAME = 24;
@@ -58,6 +66,11 @@ const MAX_REVIEW = 280;
 const MIN_REVIEW = 4;
 const MAX_REPORT_DETAILS = 200;
 const REPORT_REASONS = new Set(["closed", "moved", "timings", "details", "other"]);
+const PIN_MAX_NAME = 48;
+const PIN_MAX_AREA = 64;
+const PIN_MAX_NOTE = 140;
+const PIN_MAX_BY = 24;
+const PIN_PICK_MIN = 3;
 const MAX_BODY_BYTES = 8192;
 const COOKIE_NAME = "vr_voter";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
@@ -138,6 +151,43 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_stall_reports_stall ON stall_reports (stall_id);
 
+  CREATE TABLE IF NOT EXISTS community_pins (
+    id TEXT PRIMARY KEY,
+    voter_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    area TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    added_by TEXT NOT NULL DEFAULT '',
+    lat REAL NOT NULL,
+    lng REAL NOT NULL,
+    ip_hash TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_community_pins_created ON community_pins (created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_community_pins_ip_created ON community_pins (ip_hash, created_at);
+
+  CREATE TABLE IF NOT EXISTS community_pin_votes (
+    pin_id TEXT NOT NULL,
+    voter_id TEXT NOT NULL,
+    ip_hash TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (pin_id, voter_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_community_pin_votes_pin ON community_pin_votes (pin_id);
+  CREATE INDEX IF NOT EXISTS idx_community_pin_votes_ip_created ON community_pin_votes (ip_hash, created_at);
+
+  CREATE TABLE IF NOT EXISTS community_pin_reports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    pin_id TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    details TEXT NOT NULL DEFAULT '',
+    voter_id TEXT NOT NULL,
+    ip_hash TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL,
+    UNIQUE (pin_id, voter_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_community_pin_reports_pin ON community_pin_reports (pin_id);
+
   CREATE TABLE IF NOT EXISTS meta (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
@@ -209,6 +259,32 @@ const qInsertReport = db.query(
 const qInsertStallReport = db.query(
   "INSERT OR IGNORE INTO stall_reports (stall_id, reason, details, voter_id, ip_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)"
 );
+const qPinById = db.query("SELECT id, voter_id, name FROM community_pins WHERE id = ?");
+const qPinCountByIp = db.query("SELECT COUNT(*) AS n FROM community_pins WHERE ip_hash = ? AND created_at > ?");
+const qPinVoteCountByIp = db.query(
+  "SELECT COUNT(*) AS n FROM community_pin_votes WHERE ip_hash = ? AND created_at > ?"
+);
+const qPinVoteByVoterPin = db.query(
+  "SELECT 1 AS found FROM community_pin_votes WHERE pin_id = ? AND voter_id = ?"
+);
+const qInsertPin = db.query(
+  "INSERT INTO community_pins (id, voter_id, name, area, note, added_by, lat, lng, ip_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+);
+const qDeletePin = db.query("DELETE FROM community_pins WHERE id = ?");
+const qDeletePinVotes = db.query("DELETE FROM community_pin_votes WHERE pin_id = ?");
+const qDeletePinReports = db.query("DELETE FROM community_pin_reports WHERE pin_id = ?");
+const qAllPins = db.query(
+  "SELECT id, voter_id, name, area, note, added_by, lat, lng, created_at FROM community_pins ORDER BY created_at DESC, id DESC LIMIT 500"
+);
+const qInsertPinVote = db.query(
+  "INSERT OR IGNORE INTO community_pin_votes (pin_id, voter_id, ip_hash, created_at) VALUES (?, ?, ?, ?)"
+);
+const qDeletePinVote = db.query("DELETE FROM community_pin_votes WHERE pin_id = ? AND voter_id = ?");
+const qPinVoteCounts = db.query("SELECT pin_id, COUNT(*) AS n FROM community_pin_votes GROUP BY pin_id");
+const qMyPinVotes = db.query("SELECT pin_id FROM community_pin_votes WHERE voter_id = ?");
+const qInsertPinReport = db.query(
+  "INSERT OR IGNORE INTO community_pin_reports (pin_id, reason, details, voter_id, ip_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)"
+);
 
 /* ---------- Helpers ---------- */
 function sha256(value) {
@@ -275,6 +351,45 @@ function normalizeTags(value) {
   return out;
 }
 
+function inMapBounds(lat, lng) {
+  const b = DATA.bounds;
+  return (
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    lat >= b.south &&
+    lat <= b.north &&
+    lng >= b.west &&
+    lng <= b.east
+  );
+}
+
+function roundCoord(value) {
+  return Math.round(value * 1e5) / 1e5;
+}
+
+function cleanPinFields(body) {
+  const name = cleanText(body.name);
+  const area = cleanText(body.area);
+  const note = cleanText(body.note);
+  const addedBy = cleanText(body.addedBy);
+  if (!name) return { error: "Give this stall a name." };
+  if (name.length > PIN_MAX_NAME) return { error: "Keep the name to " + PIN_MAX_NAME + " characters or less." };
+  if (!area) return { error: "Add the area or nearest landmark." };
+  if (area.length > PIN_MAX_AREA) return { error: "Keep the area to " + PIN_MAX_AREA + " characters or less." };
+  if (note.length > PIN_MAX_NOTE) return { error: "Keep it short: " + PIN_MAX_NOTE + " characters or less." };
+  if (addedBy.length > PIN_MAX_BY) return { error: "Keep your name to " + PIN_MAX_BY + " characters or less." };
+  if (/(https?:\/\/|www\.)/i.test([name, area, note, addedBy].join(" "))) {
+    return { error: "Links are not allowed in pins." };
+  }
+  const latRaw = Number(body.lat);
+  const lngRaw = Number(body.lng);
+  if (!Number.isFinite(latRaw) || !Number.isFinite(lngRaw)) return { error: "Drop a pin on the map." };
+  const lat = roundCoord(latRaw);
+  const lng = roundCoord(lngRaw);
+  if (!inMapBounds(lat, lng)) return { error: "That spot is outside Mumbai & MMR." };
+  return { name, area, note, addedBy, lat, lng };
+}
+
 function json(data, status = 200, extraHeaders = {}) {
   const headers = {
     "Content-Type": "application/json; charset=utf-8",
@@ -298,7 +413,10 @@ function notifyReport(payload) {
     payload.type === "stall"
       ? `Vada Radar stall report: ${stallName} (${payload.stallId}) \u2014 ${payload.reason}` +
         (payload.details ? ` \u2014 ${payload.details}` : "")
-      : `Vada Radar review report: review #${payload.reviewId} (stall: ${payload.stallId})`;
+      : payload.type === "pin"
+        ? `Vada Radar pin report: ${payload.pinName || payload.pinId} (${payload.pinId}) \u2014 ${payload.reason}` +
+          (payload.details ? ` \u2014 ${payload.details}` : "")
+        : `Vada Radar review report: review #${payload.reviewId} (stall: ${payload.stallId})`;
   const opts = {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -494,6 +612,34 @@ function buildSnapshot(voterId) {
   }
 
   return { ok: true, updatedAt: Date.now(), totalVotes, totalReviews, stalls, you };
+}
+
+function buildPinsSnapshot(voterId) {
+  const counts = new Map();
+  for (const row of qPinVoteCounts.all()) counts.set(row.pin_id, row.n);
+  const myVotes = new Set();
+  if (voterId) {
+    for (const row of qMyPinVotes.all(voterId)) myVotes.add(row.pin_id);
+  }
+  const pins = [];
+  for (const row of qAllPins.all()) {
+    const votes = counts.get(row.id) || 0;
+    pins.push({
+      id: row.id,
+      name: row.name,
+      area: row.area,
+      note: row.note,
+      addedBy: row.added_by,
+      lat: row.lat,
+      lng: row.lng,
+      votes,
+      isPick: votes >= PIN_PICK_MIN,
+      isYours: !!(voterId && row.voter_id === voterId),
+      youVoted: myVotes.has(row.id),
+      addedAt: row.created_at
+    });
+  }
+  return { ok: true, updatedAt: Date.now(), pins, you: { pinVotes: Array.from(myVotes) } };
 }
 
 async function readJson(req) {
@@ -703,6 +849,149 @@ async function handleStallReport(req, srv) {
   return json({ ok: true, already: info.changes === 0 }, 200, headers);
 }
 
+function handlePinsGet(req) {
+  const voter = getVoter(req);
+  return json(buildPinsSnapshot(voter ? voter.id : null));
+}
+
+async function handlePinPost(req, srv) {
+  const parsed = await readJson(req);
+  if (parsed.error) return jsonError(400, parsed.error);
+  const fields = cleanPinFields(parsed.body);
+  if (fields.error) return jsonError(400, fields.error);
+
+  const ipHash = hashIp(clientIp(req, srv));
+  if (!allowWrite("pin", ipHash, LIMITS.pinWrites.limit, LIMITS.pinWrites.windowMs)) {
+    return jsonError(429, "Slow down a little. Too many new pins. Try again in a few minutes.");
+  }
+  if (dailyCount(qPinCountByIp, ipHash, LIMITS.newPinsPerIp) >= LIMITS.newPinsPerIp.limit) {
+    return jsonError(429, "This network has pinned a lot of new stalls today. Try again tomorrow.");
+  }
+  const existing = getVoter(req);
+  const resolved = existing ? { voter: existing, newToken: null } : getOrCreateVoter(req, ipHash);
+  if (resolved.error) return jsonError(429, resolved.error);
+
+  let id = "";
+  do {
+    id = "c_" + randomBytes(8).toString("hex");
+  } while (qPinById.get(id));
+
+  qInsertPin.run(
+    id,
+    resolved.voter.id,
+    fields.name,
+    fields.area,
+    fields.note,
+    fields.addedBy,
+    fields.lat,
+    fields.lng,
+    ipHash,
+    Date.now()
+  );
+  const snap = buildPinsSnapshot(resolved.voter.id);
+  snap.created = id;
+  const headers = {};
+  if (resolved.newToken) headers["Set-Cookie"] = voterCookie(resolved.newToken, isSecureRequest(req));
+  return json(snap, 200, headers);
+}
+
+function handlePinDelete(req, srv, url) {
+  const pinId = url.searchParams.get("pinId") || "";
+  if (!pinId) return jsonError(400, "Unknown pin.");
+  const ipHash = hashIp(clientIp(req, srv));
+  if (!allowWrite("pin", ipHash, LIMITS.pinWrites.limit, LIMITS.pinWrites.windowMs)) {
+    return jsonError(429, "Slow down a little. Too many pin changes. Try again in a few minutes.");
+  }
+  const pin = qPinById.get(pinId);
+  if (!pin) return jsonError(404, "That pin is no longer there.");
+  const voter = getVoter(req);
+  if (!voter || pin.voter_id !== voter.id) {
+    return jsonError(403, "You can only remove pins you added.");
+  }
+  qDeletePinVotes.run(pinId);
+  qDeletePinReports.run(pinId);
+  qDeletePin.run(pinId);
+  return json(buildPinsSnapshot(voter.id));
+}
+
+async function handlePinVotePost(req, srv) {
+  const parsed = await readJson(req);
+  if (parsed.error) return jsonError(400, parsed.error);
+  const pinId = typeof parsed.body.pinId === "string" ? parsed.body.pinId : "";
+  const pin = pinId ? qPinById.get(pinId) : null;
+  if (!pin) return jsonError(404, "That pin is no longer there.");
+
+  const ipHash = hashIp(clientIp(req, srv));
+  if (!allowWrite("pin-vote", ipHash, LIMITS.pinVotes.limit, LIMITS.pinVotes.windowMs)) {
+    return jsonError(429, "Slow down a little. Too many Good spot votes. Try again in a few minutes.");
+  }
+  const existing = getVoter(req);
+  const isNewVote = !(existing && qPinVoteByVoterPin.get(pinId, existing.id));
+  if (
+    isNewVote &&
+    dailyCount(qPinVoteCountByIp, ipHash, LIMITS.newPinVotesPerIp) >= LIMITS.newPinVotesPerIp.limit
+  ) {
+    return jsonError(429, "This network has cast a lot of Good spot votes today. Try again tomorrow.");
+  }
+  const resolved = existing ? { voter: existing, newToken: null } : getOrCreateVoter(req, ipHash);
+  if (resolved.error) return jsonError(429, resolved.error);
+
+  qInsertPinVote.run(pinId, resolved.voter.id, ipHash, Date.now());
+  const headers = {};
+  if (resolved.newToken) headers["Set-Cookie"] = voterCookie(resolved.newToken, isSecureRequest(req));
+  return json(buildPinsSnapshot(resolved.voter.id), 200, headers);
+}
+
+function handlePinVoteDelete(req, srv, url) {
+  const pinId = url.searchParams.get("pinId") || "";
+  if (!pinId) return jsonError(400, "Unknown pin.");
+  const ipHash = hashIp(clientIp(req, srv));
+  if (!allowWrite("pin-vote", ipHash, LIMITS.pinVotes.limit, LIMITS.pinVotes.windowMs)) {
+    return jsonError(429, "Slow down a little. Too many Good spot changes. Try again in a few minutes.");
+  }
+  const voter = getVoter(req);
+  if (voter) qDeletePinVote.run(pinId, voter.id);
+  return json(buildPinsSnapshot(voter ? voter.id : null));
+}
+
+async function handlePinReport(req, srv) {
+  const parsed = await readJson(req);
+  if (parsed.error) return jsonError(400, parsed.error);
+  const body = parsed.body;
+  const pinId = typeof body.pinId === "string" ? body.pinId : "";
+  const pin = pinId ? qPinById.get(pinId) : null;
+  if (!pin) return jsonError(404, "That pin is no longer there.");
+  const reason = typeof body.reason === "string" ? body.reason : "";
+  if (!REPORT_REASONS.has(reason)) return jsonError(400, "Pick what is wrong with this pin.");
+  const details = cleanText(body.details);
+  if (details.length > MAX_REPORT_DETAILS) {
+    return jsonError(400, "Keep the note to " + MAX_REPORT_DETAILS + " characters or less.");
+  }
+  if (/(https?:\/\/|www\.)/i.test(details)) {
+    return jsonError(400, "Links are not allowed in reports.");
+  }
+
+  const ipHash = hashIp(clientIp(req, srv));
+  if (!allowWrite("pin-report", ipHash, LIMITS.pinReports.limit, LIMITS.pinReports.windowMs)) {
+    return jsonError(429, "Too many reports from this network today. Try again tomorrow.");
+  }
+  const existing = getVoter(req);
+  if (existing && pin.voter_id === existing.id) {
+    return jsonError(400, "You cannot report your own pin.");
+  }
+  const resolved = existing ? { voter: existing, newToken: null } : getOrCreateVoter(req, ipHash);
+  if (resolved.error) return jsonError(429, resolved.error);
+
+  const info = qInsertPinReport.run(pinId, reason, details, resolved.voter.id, ipHash, Date.now());
+  if (info.changes) {
+    console.log(`Pin report received: ${pinId} (${reason}). Run bun moderate.js pin-reports.`);
+    notifyReport({ type: "pin", pinId, pinName: pin.name, reason, details });
+  }
+  const headers = {};
+  if (resolved.newToken) headers["Set-Cookie"] = voterCookie(resolved.newToken, isSecureRequest(req));
+  return json({ ok: true, already: info.changes === 0 }, 200, headers);
+}
+
 async function handleApi(req, srv, url) {
   const pathname = url.pathname.replace(/\/+$/, "") || "/";
   const method = req.method;
@@ -731,6 +1020,21 @@ async function handleApi(req, srv, url) {
   }
   if (pathname === "/api/stall-report") {
     if (method === "POST") return handleStallReport(req, srv);
+    return jsonError(405, "Method not allowed.");
+  }
+  if (pathname === "/api/pins") {
+    if (method === "GET" || method === "HEAD") return handlePinsGet(req);
+    if (method === "POST") return handlePinPost(req, srv);
+    if (method === "DELETE") return handlePinDelete(req, srv, url);
+    return jsonError(405, "Method not allowed.");
+  }
+  if (pathname === "/api/pins/vote") {
+    if (method === "POST") return handlePinVotePost(req, srv);
+    if (method === "DELETE") return handlePinVoteDelete(req, srv, url);
+    return jsonError(405, "Method not allowed.");
+  }
+  if (pathname === "/api/pin-report") {
+    if (method === "POST") return handlePinReport(req, srv);
     return jsonError(405, "Method not allowed.");
   }
   return jsonError(404, "Unknown API route.");
