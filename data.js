@@ -1,10 +1,8 @@
-/* Vada Radar — curated Mumbai data.
+/* Vada Radar — curated Mumbai and MMR data.
    Curated stalls were checked in December 2026 against public food guides and listings.
    Map pins are approximate. Always check hours and location before you travel. */
 window.VADA_DATA = {
-  city: "Mumbai",
-  bounds: { south: 18.87, west: 72.74, north: 19.31, east: 72.995 },
-  center: { lat: 19.035, lng: 72.865 },
+  bounds: { south: 18.85, west: 72.72, north: 19.55, east: 73.3 },
   landmarks: [
     { id: "csmc", name: "CSMT station", region: "South Mumbai", lat: 18.9398, lng: 72.8355 },
     { id: "gateway", name: "Gateway of India", region: "South Mumbai", lat: 18.9220, lng: 72.8347 },
@@ -138,16 +136,6 @@ window.VADA_DATA = {
       lng: 72.8368154,
       mustTry: "Vada pav + piyush",
       note: "A Lalbaug institution for Maharashtrian snacks. Grab a vada pav and wash it down with chilled, saffron-scented piyush."
-    },
-    {
-      id: "ladusamrat-kandivali",
-      name: "Mumbai Ladu Samrat",
-      area: "Kandivali East",
-      address: "Shop 3, Thakur Aspire, Thakur Village, near NG Sun Phase 1",
-      lat: 19.2080614,
-      lng: 72.8773237,
-      mustTry: "Vada pav + piyush",
-      note: "Ladu Samrat's Thakur Village outlet at Thakur Aspire. Same Maharashtrian snacks, sweets and chilled piyush."
     },
     {
       id: "graduate",

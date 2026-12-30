@@ -371,7 +371,8 @@
   var pickerMap = null;
   var pickerMarker = null;
 
-  var mapMaxBounds = L.latLngBounds([BOUNDS.south, BOUNDS.west], [BOUNDS.north, BOUNDS.east]).pad(0.15);
+  var areaBounds = L.latLngBounds([BOUNDS.south, BOUNDS.west], [BOUNDS.north, BOUNDS.east]);
+  var mapMaxBounds = areaBounds.pad(0.15);
 
   function tileLayer() {
     return L.tileLayer(TILE_URL, {
@@ -385,7 +386,7 @@
     if (!mapEl) return;
     map = L.map(mapEl, {
       zoomControl: false,
-      minZoom: 10,
+      minZoom: 8,
       maxZoom: 18,
       scrollWheelZoom: false,
       maxBounds: mapMaxBounds,
@@ -954,7 +955,7 @@
     }
 
     setLocating(true);
-    setStatus("Scanning Mumbai for your nearest vada pav\u2026", "loading");
+    setStatus("Scanning Mumbai & MMR for your nearest vada pav\u2026", "loading");
     var reqId = ++geoRequest;
     navigator.geolocation.getCurrentPosition(
       function (position) {
@@ -977,7 +978,7 @@
 
     if (!inBounds(lat, lng)) {
       landmarkSelect.value = "";
-      setStatus("You seem to be outside Mumbai. Pick a landmark below and we\u2019ll scan from there.", "error");
+      setStatus("You seem to be outside Mumbai & MMR. Pick a landmark below and we\u2019ll scan from there.", "error");
       nudgeLandmark(true);
       return;
     }
@@ -1092,13 +1093,18 @@
     }
   }
 
+  function resetPickerView() {
+    if (!pickerMap) return;
+    pickerMap.fitBounds(areaBounds, { padding: [14, 14], animate: false });
+  }
+
   function initPickerMap() {
     if (pickerMap) return;
     var el = $("pickerMap");
     if (!el || !window.L) return;
     pickerMap = L.map(el, {
       zoomControl: false,
-      minZoom: 10,
+      minZoom: 8,
       maxZoom: 19,
       scrollWheelZoom: true,
       maxBounds: mapMaxBounds,
@@ -1106,7 +1112,7 @@
     });
     if (pickerMap.attributionControl) pickerMap.attributionControl.setPrefix(false);
     tileLayer().addTo(pickerMap);
-    pickerMap.setView([DATA.center.lat, DATA.center.lng], 11, { animate: false });
+    resetPickerView();
     pickerMap.on("click", function (event) {
       setPickerPin(event.latlng.lat, event.latlng.lng, { fromLocate: false });
     });
@@ -1130,7 +1136,7 @@
     }
     if (pickerResetBtn) {
       pickerResetBtn.addEventListener("click", function () {
-        if (pickerMap) pickerMap.setView([DATA.center.lat, DATA.center.lng], 11, { animate: false });
+        resetPickerView();
       });
     }
     pickerMap.on("zoomend", syncPickerZoomButtons);
@@ -1169,9 +1175,9 @@
 
     if (!inBounds(lat, lng)) {
       if (hadPin) {
-        pickerInvalidFeedback("That spot is outside Mumbai \u2014 pin moved back inside the city.");
+        pickerInvalidFeedback("That spot is outside Mumbai & MMR \u2014 pin moved back inside the map area.");
       } else {
-        pickerInvalidFeedback("That spot is outside Mumbai. Drop the pin inside the city limits.");
+        pickerInvalidFeedback("That spot is outside Mumbai & MMR. Drop the pin inside the map area.");
       }
       return false;
     }
@@ -1179,7 +1185,7 @@
     var roundedLat = roundCoord(lat);
     var roundedLng = roundCoord(lng);
     if (!inBounds(roundedLat, roundedLng)) {
-      pickerInvalidFeedback("That spot is just outside Mumbai. Drop the pin a little further inside the city.");
+      pickerInvalidFeedback("That spot is just outside Mumbai & MMR. Drop the pin a little further inside the map area.");
       return false;
     }
 
@@ -1242,7 +1248,7 @@
     initPickerMap();
     if (pickerMap) {
       pickerMap.invalidateSize();
-      pickerMap.setView([DATA.center.lat, DATA.center.lng], 11, { animate: false });
+      resetPickerView();
     }
     try {
       spotName.focus({ preventScroll: true });
@@ -1283,7 +1289,7 @@
         var lat = coords ? Number(coords.latitude) : NaN;
         var lng = coords ? Number(coords.longitude) : NaN;
         if (!inBounds(lat, lng)) {
-          pickerInvalidFeedback("You seem to be outside Mumbai. Tap the map to place the pin inside the city.");
+          pickerInvalidFeedback("You seem to be outside Mumbai & MMR. Tap the map to place the pin inside the map area.");
           return;
         }
         if (pickerMap) pickerMap.setView([lat, lng], 15, { animate: motionOK });

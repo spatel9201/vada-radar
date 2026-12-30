@@ -2,7 +2,7 @@
 
 A fun Mumbai vada pav locator and the live **People's Ranking** board.
 
-- **Map page** (`index.html`): 30+ hand-picked stalls (outlets of the same brand get their own entry), landmarks, GPS nearest-stall, search, and your own community pins saved in this browser. Every stall card has an **Invite a friend** button: it opens the phone share sheet or copies a short "meet me" invite with a link back to that stall. The pin picker has + / − and reset controls (plus wheel and pinch zoom) so you can mark an exact spot without location access.
+- **Map page** (`index.html`): 30+ hand-picked stalls across Mumbai and MMR (outlets of the same brand get their own entry), landmarks, GPS nearest-stall, search, and your own community pins saved in this browser. Every stall card has an **Invite a friend** button: it opens the phone share sheet or copies a short "meet me" invite with a link back to that stall. The pin picker has + / − and reset controls (plus wheel and pinch zoom) so you can mark an exact spot without location access.
 - **Rankings page** (`rankings.html`): live votes ("vouches"), best-part highlights (the vada, crust, dry garlic chutney, green chutney, sweet chutney, paisa vasool), and short reviews. Pick as many best-part tags as fit — no two-tag limit.
 
 ## Try it online
