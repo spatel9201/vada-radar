@@ -9,6 +9,7 @@
      VADA_DB=vada-radar.sqlite   SQLite file (":memory:" for a throwaway tally)
      TRUST_PROXY=1        read the client IP from X-Forwarded-For
      VADA_SALT=<hex>      stable salt for IP hashes across restarts
+     VADA_REPORT_WEBHOOK=<url>  optional webhook URL for new report alerts
 
    Integrity model
    - Every vouch/review write needs a voter token in an HttpOnly cookie.
@@ -23,6 +24,9 @@
      stored server-side. They render as text, never as HTML.
    - Readers can report a review. Reported reviews stay up until the
      operator removes them with `bun moderate.js remove <id>`.
+   - Readers can report a problem with a curated stall (closed, moved,
+     wrong timings, wrong details, other). Reports are kept for the
+     operator to check with `bun moderate.js reports`.
    - No emails, accounts or location data are collected for rankings.
    ========================================================================== */
 
@@ -36,6 +40,7 @@ const HOST = process.env.HOST || "127.0.0.1";
 const DB_ENV = process.env.VADA_DB || "vada-radar.sqlite";
 const DB_FILE = DB_ENV === ":memory:" ? ":memory:" : path.resolve(process.cwd(), DB_ENV);
 const TRUST_PROXY = process.env.TRUST_PROXY === "1";
+const REPORT_WEBHOOK = (process.env.VADA_REPORT_WEBHOOK || "").trim();
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const LIMITS = {
@@ -44,12 +49,15 @@ const LIMITS = {
   newReviewsPerIp: { limit: 20, windowMs: DAY_MS },
   voteWrites: { limit: 60, windowMs: 10 * 60 * 1000 },
   reviewWrites: { limit: 12, windowMs: 10 * 60 * 1000 },
-  reviewReports: { limit: 30, windowMs: DAY_MS }
+  reviewReports: { limit: 30, windowMs: DAY_MS },
+  stallReports: { limit: 20, windowMs: DAY_MS }
 };
 
 const MAX_NAME = 24;
 const MAX_REVIEW = 280;
 const MIN_REVIEW = 4;
+const MAX_REPORT_DETAILS = 200;
+const REPORT_REASONS = new Set(["closed", "moved", "timings", "details", "other"]);
 const MAX_BODY_BYTES = 8192;
 const COOKIE_NAME = "vr_voter";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
@@ -63,6 +71,7 @@ if (!DATA || !Array.isArray(DATA.stalls)) {
   throw new Error("data.js did not expose VADA_DATA.stalls");
 }
 const CURATED = DATA.stalls;
+const STALL_BY_ID = new Map(CURATED.map((s) => [s.id, s]));
 const STALL_IDS = new Set(CURATED.map((s) => s.id));
 const TAG_LIST = Array.isArray(DATA.rankTags) ? DATA.rankTags.map((t) => t.id) : [];
 const TAG_IDS = new Set(TAG_LIST);
@@ -116,6 +125,18 @@ db.exec(`
     PRIMARY KEY (review_id, voter_id)
   );
   CREATE INDEX IF NOT EXISTS idx_review_reports_review ON review_reports (review_id);
+
+  CREATE TABLE IF NOT EXISTS stall_reports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    stall_id TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    details TEXT NOT NULL DEFAULT '',
+    voter_id TEXT NOT NULL,
+    ip_hash TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL,
+    UNIQUE (stall_id, voter_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_stall_reports_stall ON stall_reports (stall_id);
 
   CREATE TABLE IF NOT EXISTS meta (
     key TEXT PRIMARY KEY,
@@ -184,6 +205,9 @@ const qAllReviews = db.query(`
 const qReviewById = db.query("SELECT id, voter_id, stall_id FROM reviews WHERE id = ?");
 const qInsertReport = db.query(
   "INSERT OR IGNORE INTO review_reports (review_id, voter_id, created_at) VALUES (?, ?, ?)"
+);
+const qInsertStallReport = db.query(
+  "INSERT OR IGNORE INTO stall_reports (stall_id, reason, details, voter_id, ip_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)"
 );
 
 /* ---------- Helpers ---------- */
@@ -263,6 +287,27 @@ function json(data, status = 200, extraHeaders = {}) {
 
 function jsonError(status, message, extraHeaders = {}) {
   return json({ ok: false, error: message }, status, extraHeaders);
+}
+
+/* Optional alert for the operator. Fire-and-forget so a slow or broken
+   webhook never blocks a reader's report. */
+function notifyReport(payload) {
+  if (!REPORT_WEBHOOK) return;
+  const stallName = STALL_BY_ID.get(payload.stallId) ? STALL_BY_ID.get(payload.stallId).name : payload.stallId;
+  const message =
+    payload.type === "stall"
+      ? `Vada Radar stall report: ${stallName} (${payload.stallId}) \u2014 ${payload.reason}` +
+        (payload.details ? ` \u2014 ${payload.details}` : "")
+      : `Vada Radar review report: review #${payload.reviewId} (stall: ${payload.stallId})`;
+  const opts = {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: message, content: message, ...payload })
+  };
+  if (typeof AbortSignal !== "undefined" && AbortSignal.timeout) opts.signal = AbortSignal.timeout(5000);
+  fetch(REPORT_WEBHOOK, opts).catch((err) => {
+    console.warn("Report webhook failed:", err && err.message ? err.message : err);
+  });
 }
 
 function getCookie(req, name) {
@@ -612,12 +657,50 @@ async function handleReviewReport(req, srv) {
   const resolved = existing ? { voter: existing, newToken: null } : getOrCreateVoter(req, ipHash);
   if (resolved.error) return jsonError(429, resolved.error);
 
-  qInsertReport.run(reviewId, resolved.voter.id, Date.now());
+  const reportInfo = qInsertReport.run(reviewId, resolved.voter.id, Date.now());
+  if (reportInfo.changes) {
+    console.log(`Review report received: review #${reviewId} (stall: ${review.stall_id}). Run bun moderate.js list.`);
+    notifyReport({ type: "review", reviewId, stallId: review.stall_id });
+  }
   const snap = buildSnapshot(resolved.voter.id);
   snap.reported = reviewId;
   const headers = {};
   if (resolved.newToken) headers["Set-Cookie"] = voterCookie(resolved.newToken, isSecureRequest(req));
   return json(snap, 200, headers);
+}
+
+async function handleStallReport(req, srv) {
+  const parsed = await readJson(req);
+  if (parsed.error) return jsonError(400, parsed.error);
+  const body = parsed.body;
+  const stallId = typeof body.stallId === "string" ? body.stallId : "";
+  if (!STALL_IDS.has(stallId)) return jsonError(400, "Unknown stall.");
+  const reason = typeof body.reason === "string" ? body.reason : "";
+  if (!REPORT_REASONS.has(reason)) return jsonError(400, "Pick what is wrong with this stall.");
+  const details = cleanText(body.details);
+  if (details.length > MAX_REPORT_DETAILS) {
+    return jsonError(400, "Keep the note to " + MAX_REPORT_DETAILS + " characters or less.");
+  }
+  if (/(https?:\/\/|www\.)/i.test(details)) {
+    return jsonError(400, "Links are not allowed in reports.");
+  }
+
+  const ipHash = hashIp(clientIp(req, srv));
+  if (!allowWrite("stall-report", ipHash, LIMITS.stallReports.limit, LIMITS.stallReports.windowMs)) {
+    return jsonError(429, "Too many reports from this network today. Try again tomorrow.");
+  }
+  const existing = getVoter(req);
+  const resolved = existing ? { voter: existing, newToken: null } : getOrCreateVoter(req, ipHash);
+  if (resolved.error) return jsonError(429, resolved.error);
+
+  const info = qInsertStallReport.run(stallId, reason, details, resolved.voter.id, ipHash, Date.now());
+  if (info.changes) {
+    console.log(`Stall report received: ${stallId} (${reason}). Run bun moderate.js reports.`);
+    notifyReport({ type: "stall", stallId, reason, details });
+  }
+  const headers = {};
+  if (resolved.newToken) headers["Set-Cookie"] = voterCookie(resolved.newToken, isSecureRequest(req));
+  return json({ ok: true, already: info.changes === 0 }, 200, headers);
 }
 
 async function handleApi(req, srv, url) {
@@ -644,6 +727,10 @@ async function handleApi(req, srv, url) {
   }
   if (pathname === "/api/review/report") {
     if (method === "POST") return handleReviewReport(req, srv);
+    return jsonError(405, "Method not allowed.");
+  }
+  if (pathname === "/api/stall-report") {
+    if (method === "POST") return handleStallReport(req, srv);
     return jsonError(405, "Method not allowed.");
   }
   return jsonError(404, "Unknown API route.");

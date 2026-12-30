@@ -3,8 +3,13 @@
 
    Reads and edits the same SQLite file as server.js. Zero dependencies.
 
-     bun moderate.js list           List reviews (most reported first)
-     bun moderate.js remove <id>    Delete a review and its reports
+     bun moderate.js list                  List reviews (most reported first)
+     bun moderate.js remove <id>           Delete a review and its reports
+     bun moderate.js reports               List stall reports (most reported first)
+     bun moderate.js clear-reports <id>    Delete stall reports for a stall
+
+   Reports are stored in SQLite only. Nothing is emailed automatically, so run
+   this tool on the server folder to see what came in.
 
    Use the same VADA_DB value you gave the server (default: vada-radar.sqlite,
    resolved from the current folder). Safe to run while the server is up.
@@ -14,6 +19,7 @@ import { Database } from "bun:sqlite";
 import { existsSync } from "node:fs";
 import path from "node:path";
 
+const ROOT = path.resolve(import.meta.dir);
 const DB_ENV = process.env.VADA_DB || "vada-radar.sqlite";
 if (DB_ENV === ":memory:") {
   console.error("VADA_DB is :memory: — there is no file to moderate. Set VADA_DB to the server's database file.");
@@ -23,6 +29,26 @@ const DB_FILE = path.resolve(process.cwd(), DB_ENV);
 if (!existsSync(DB_FILE)) {
   console.error(`No database file at ${DB_FILE}. Set VADA_DB to match the server.`);
   process.exit(1);
+}
+
+const STALL_NAMES = {};
+try {
+  const dataSource = await Bun.file(path.join(ROOT, "data.js")).text();
+  const sandbox = {};
+  new Function("window", dataSource)(sandbox);
+  if (sandbox.VADA_DATA && Array.isArray(sandbox.VADA_DATA.stalls)) {
+    for (const stall of sandbox.VADA_DATA.stalls) STALL_NAMES[stall.id] = stall.name;
+  }
+} catch (err) {
+  /* Names are only for readable output; ids still work. */
+}
+
+function stallLabel(id) {
+  return STALL_NAMES[id] ? `${STALL_NAMES[id]} (${id})` : id;
+}
+
+function shortTime(ts) {
+  return new Date(ts).toISOString().slice(0, 16).replace("T", " ");
 }
 
 const db = new Database(DB_FILE);
@@ -45,9 +71,8 @@ if (command === "list") {
   } else {
     console.log(`${rows.length} review(s):\n`);
     for (const row of rows) {
-      const when = new Date(row.updated_at).toISOString().slice(0, 16).replace("T", " ");
       console.log(
-        `#${row.id}  reports: ${row.reports}  stall: ${row.stall_id}  updated: ${when} UTC` +
+        `#${row.id}  reports: ${row.reports}  stall: ${row.stall_id}  updated: ${shortTime(row.updated_at)} UTC` +
           (row.name ? `  by: ${row.name}` : "")
       );
       console.log(`    ${row.body}`);
@@ -69,11 +94,67 @@ if (command === "list") {
       process.exitCode = 1;
     }
   }
+} else if (command === "reports") {
+  let rows = [];
+  try {
+    rows = db
+      .query(
+        `SELECT stall_id, reason, details, created_at
+         FROM stall_reports
+         ORDER BY created_at DESC, id DESC`
+      )
+      .all();
+  } catch (err) {
+    if (!/no such table/i.test(err.message || "")) throw err;
+  }
+
+  if (!rows.length) {
+    console.log("No stall reports yet.");
+  } else {
+    const byStall = new Map();
+    for (const row of rows) {
+      if (!byStall.has(row.stall_id)) byStall.set(row.stall_id, []);
+      byStall.get(row.stall_id).push(row);
+    }
+    const groups = [...byStall.entries()].sort(
+      (a, b) => b[1].length - a[1].length || b[1][0].created_at - a[1][0].created_at
+    );
+    console.log(`${rows.length} stall report(s) across ${groups.length} stall(s):\n`);
+    for (const [stallId, list] of groups) {
+      console.log(`${stallLabel(stallId)}  reports: ${list.length}`);
+      for (const row of list) {
+        console.log(
+          `  ${shortTime(row.created_at)} UTC · ${row.reason}` + (row.details ? ` · ${row.details}` : "")
+        );
+      }
+      console.log("");
+    }
+  }
+} else if (command === "clear-reports") {
+  const stallId = process.argv[3];
+  if (!stallId) {
+    console.error("Usage: bun moderate.js clear-reports <stallId>");
+    process.exitCode = 1;
+  } else {
+    let result = { changes: 0 };
+    try {
+      result = db.query("DELETE FROM stall_reports WHERE stall_id = ?").run(stallId);
+    } catch (err) {
+      if (!/no such table/i.test(err.message || "")) throw err;
+    }
+    if (result.changes) {
+      console.log(`Cleared ${result.changes} report(s) for ${stallLabel(stallId)}.`);
+    } else {
+      console.log(`No stall reports for ${stallLabel(stallId)}.`);
+    }
+  }
 } else {
   console.log(
     "Usage:\n" +
-      "  bun moderate.js list           List reviews with report counts\n" +
-      "  bun moderate.js remove <id>    Delete a review and its reports"
+      "  bun moderate.js list                   List reviews with report counts\n" +
+      "  bun moderate.js remove <id>            Delete a review and its reports\n" +
+      "  bun moderate.js reports                List stall reports with details\n" +
+      "  bun moderate.js clear-reports <id>     Delete stall reports for a stall"
   );
 }
 

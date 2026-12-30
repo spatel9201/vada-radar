@@ -1575,6 +1575,13 @@ button {
   letter-spacing: 0.01em;
   color: var(--ink-soft);
 }
+.result-report {
+  display: flex;
+  justify-content: flex-end;
+}
+.result-report .mini-action {
+  margin: 0;
+}
 
 /* ---------- Hit list ---------- */
 .list-card {
@@ -2508,6 +2515,61 @@ button {
   box-shadow: 3px 3px 0 var(--ink);
   font-size: 13px;
 }
+.report-dialog {
+  width: min(560px, calc(100vw - 32px));
+}
+.report-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 24px 22px;
+}
+.reason-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+}
+.reason-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 9px 11px;
+  border: 2px solid var(--ink);
+  border-radius: 11px;
+  background: #fffdf7;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.reason-option input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--red-dark);
+}
+.reason-option:hover {
+  background: var(--paper-3);
+}
+.reason-option:has(input:checked) {
+  background: var(--yellow-soft);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+.reason-option:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+#fieldReason.has-error .reason-option {
+  border-color: var(--red-dark);
+}
+.report-form-error {
+  margin: -4px 0 0;
+}
+.report-form .modal-foot {
+  padding-top: 12px;
+}
 
 /* ==========================================================================
    Toast
@@ -2855,6 +2917,10 @@ button {
   }
   .spot-form {
     grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+    padding: 12px 16px 14px;
+  }
+  .report-form {
     gap: 11px;
     padding: 12px 16px 14px;
   }

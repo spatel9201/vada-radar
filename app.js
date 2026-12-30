@@ -18,6 +18,8 @@
   var MAX_NOTE_FORM = 140;
   var MAX_NOTE = 180;
   var MAX_BY = 24;
+  var MAX_REPORT_DETAILS = 200;
+  var MAP_FIT_PADDING = 46;
 
   var PIN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.4" fill="currentColor"/></svg>';
   var CHEVRON_SVG = '<svg class="hit-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -155,6 +157,18 @@
   var errArea = $("errArea");
   var errNote = $("errNote");
   var errAddedBy = $("errAddedBy");
+  var reportDialog = $("reportDialog");
+  var reportForm = $("reportForm");
+  var reportStall = $("reportStall");
+  var closeReportDialogBtn = $("closeReportDialog");
+  var cancelReportBtn = $("cancelReport");
+  var submitReportBtn = $("submitReport");
+  var fieldReason = $("fieldReason");
+  var errReportReason = $("errReportReason");
+  var fieldReportDetails = $("fieldReportDetails");
+  var reportDetails = $("reportDetails");
+  var errReportDetails = $("errReportDetails");
+  var errReportForm = $("errReportForm");
   var pickerShell = $("pickerShell");
   var pickerStatus = $("pickerStatus");
   var pickerLocateBtn = $("pickerLocate");
@@ -162,6 +176,8 @@
   var pickerZoomOutBtn = $("pickerZoomOut");
   var pickerResetBtn = $("pickerResetView");
   var findButtons = Array.prototype.slice.call(document.querySelectorAll(".js-find"));
+  var reportStallId = null;
+  var reportBusy = false;
 
   /* ------------------------------------------------------------------------
      Data
@@ -388,6 +404,7 @@
       zoomControl: false,
       minZoom: 8,
       maxZoom: 18,
+      zoomSnap: 0.25,
       scrollWheelZoom: false,
       maxBounds: mapMaxBounds,
       maxBoundsViscosity: 0.8
@@ -401,7 +418,13 @@
     var bounds = L.latLngBounds(curated.map(function (spot) {
       return [spot.lat, spot.lng];
     }));
-    map.fitBounds(bounds, { padding: [30, 30], maxZoom: 12, animate: false });
+    /* Quarter zoom steps and extra fit padding start the map closer to the
+       stalls while keeping the pin bubbles at the edges of the MMR in frame. */
+    map.fitBounds(bounds, {
+      padding: [MAP_FIT_PADDING, MAP_FIT_PADDING],
+      maxZoom: 12,
+      animate: false
+    });
 
     window.addEventListener("resize", function () {
       if (map) map.invalidateSize();
@@ -546,7 +569,12 @@
     var bounds = L.latLngBounds(spots.map(function (spot) {
       return [spot.lat, spot.lng];
     }));
-    map.fitBounds(bounds, { padding: [36, 36], maxZoom: 13, animate: motionOK, duration: 0.5 });
+    map.fitBounds(bounds, {
+      padding: [MAP_FIT_PADDING, MAP_FIT_PADDING],
+      maxZoom: 13,
+      animate: motionOK,
+      duration: 0.5
+    });
   }
 
   function zoomBy(delta) {
@@ -656,6 +684,10 @@
     }
     html += "</div>";
 
+    if (!spot.community) {
+      html += '<div class="result-report"><button type="button" class="mini-action" data-action="report" aria-label="Report a problem with ' + escapeHtml(spot.name) + '">REPORT A PROBLEM</button></div>';
+    }
+
     if (spot.community) {
       html += '<div class="result-community">';
       html += '<button type="button" class="link-danger" data-action="remove" aria-label="Remove ' + escapeHtml(spot.name) + ' from your community pins">REMOVE PIN</button>';
@@ -676,6 +708,153 @@
     resultBody.innerHTML = html;
     resultCard.classList.add("has-result");
     resultCard.setAttribute("aria-label", "Selected vada pav stall: " + spot.name + ", " + spot.area);
+  }
+
+  /* ------------------------------------------------------------------------
+     Stall reports
+     ------------------------------------------------------------------------ */
+  function apiPost(url, payload) {
+    return fetch(url, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then(function (res) {
+      return res.text().then(function (text) {
+        var data = null;
+        try {
+          data = text ? JSON.parse(text) : null;
+        } catch (err) {
+          data = null;
+        }
+        if (!res.ok || !data || data.ok !== true) {
+          var error = new Error(
+            data && data.error ? data.error : "Reports are offline right now. Please try again later."
+          );
+          error.status = res.status;
+          throw error;
+        }
+        return data;
+      });
+    });
+  }
+
+  function selectedReportReason() {
+    if (!reportForm) return "";
+    var checked = reportForm.querySelector('input[name="reason"]:checked');
+    return checked ? checked.value : "";
+  }
+
+  function setReasonError(message) {
+    if (!fieldReason) return;
+    fieldReason.classList.toggle("has-error", !!message);
+    if (errReportReason) errReportReason.textContent = message || "";
+    if (reportForm) {
+      Array.prototype.forEach.call(reportForm.querySelectorAll('input[name="reason"]'), function (radio) {
+        if (message) radio.setAttribute("aria-invalid", "true");
+        else radio.removeAttribute("aria-invalid");
+      });
+    }
+  }
+
+  function resetReportState() {
+    if (reportForm) reportForm.reset();
+    setReasonError("");
+    if (fieldReportDetails) setFieldError(fieldReportDetails, errReportDetails, reportDetails, "");
+    if (errReportForm) errReportForm.textContent = "";
+    reportBusy = false;
+    if (submitReportBtn) {
+      submitReportBtn.disabled = false;
+      submitReportBtn.textContent = "SEND REPORT";
+    }
+  }
+
+  function openReportDialog(spot) {
+    if (!reportDialog || !spot || spot.community) return;
+    if (reportDialog.open) return;
+    reportStallId = spot.id;
+    resetReportState();
+    if (reportStall) {
+      reportStall.textContent = spot.name + " \u00b7 " + spot.area + ". Tell us what is wrong and we will check it.";
+    }
+    if (typeof reportDialog.showModal === "function") reportDialog.showModal();
+    else reportDialog.setAttribute("open", "");
+    document.body.classList.add("modal-open");
+    var firstRadio = reportForm ? reportForm.querySelector('input[name="reason"]') : null;
+    if (firstRadio) {
+      try {
+        firstRadio.focus({ preventScroll: true });
+      } catch (err) {
+        firstRadio.focus();
+      }
+    }
+  }
+
+  function closeReportDialog() {
+    if (!reportDialog) return;
+    if (reportDialog.open) {
+      if (typeof reportDialog.close === "function") reportDialog.close();
+      else reportDialog.removeAttribute("open");
+    }
+    document.body.classList.remove("modal-open");
+    resetReportState();
+    reportStallId = null;
+  }
+
+  function onSubmitReport(event) {
+    if (event) event.preventDefault();
+    if (reportBusy) return;
+    var reason = selectedReportReason();
+    if (!reason) setReasonError("Pick what is wrong with this stall.");
+    else setReasonError("");
+
+    var rawDetails = reportDetails ? reportDetails.value.trim() : "";
+    var msg = "";
+    if (rawDetails.length > MAX_REPORT_DETAILS) {
+      msg = "Keep the note to " + MAX_REPORT_DETAILS + " characters or less.";
+    } else if (/(https?:\/\/|www\.)/i.test(rawDetails)) {
+      msg = "Links are not allowed in reports.";
+    }
+    if (fieldReportDetails) setFieldError(fieldReportDetails, errReportDetails, reportDetails, msg);
+    if (errReportForm) errReportForm.textContent = "";
+    if (!reason || msg) {
+      if (!reason && reportForm) {
+        var firstRadio = reportForm.querySelector('input[name="reason"]');
+        if (firstRadio) firstRadio.focus();
+      } else if (reportDetails) {
+        reportDetails.focus();
+      }
+      return;
+    }
+
+    var spot = reportStallId ? getSpot(reportStallId) : null;
+    if (!spot || spot.community) return;
+
+    reportBusy = true;
+    if (submitReportBtn) {
+      submitReportBtn.disabled = true;
+      submitReportBtn.textContent = "SENDING\u2026";
+    }
+
+    apiPost("api/stall-report", { stallId: spot.id, reason: reason, details: rawDetails })
+      .then(function (data) {
+        var already = !!(data && data.already);
+        var name = spot.name;
+        reportBusy = false;
+        closeReportDialog();
+        if (already) showToast("Thanks. We already have your report for " + name + ".");
+        else showToast("Thanks. We will check " + name + ".");
+      })
+      .catch(function (err) {
+        reportBusy = false;
+        if (submitReportBtn) {
+          submitReportBtn.disabled = false;
+          submitReportBtn.textContent = "SEND REPORT";
+        }
+        if (errReportForm) {
+          errReportForm.textContent = err && err.message ? err.message : "Could not send the report. Try again.";
+        }
+      });
   }
 
   /* ------------------------------------------------------------------------
@@ -869,7 +1048,7 @@
     if (state.origin) points.push([state.origin.lat, state.origin.lng]);
     if (!points.length) return;
     map.fitBounds(L.latLngBounds(points), {
-      padding: [36, 36],
+      padding: [MAP_FIT_PADDING, MAP_FIT_PADDING],
       maxZoom: 12,
       animate: motionOK,
       duration: 0.5
@@ -1755,6 +1934,8 @@
           if (state.selectedId) shareSpot(state.selectedId);
         } else if (action === "remove") {
           if (state.selectedId) removeSpot(state.selectedId);
+        } else if (action === "report") {
+          if (state.selectedId) openReportDialog(getSpot(state.selectedId));
         }
       });
     }
@@ -1827,6 +2008,37 @@
       dialog.addEventListener("cancel", function () {
         document.body.classList.remove("modal-open");
         resetDialogState();
+      });
+    }
+
+    if (reportDialog) {
+      if (closeReportDialogBtn) closeReportDialogBtn.addEventListener("click", closeReportDialog);
+      if (cancelReportBtn) cancelReportBtn.addEventListener("click", closeReportDialog);
+      reportDialog.addEventListener("click", function (event) {
+        if (event.target === reportDialog) closeReportDialog();
+      });
+      reportDialog.addEventListener("close", function () {
+        document.body.classList.remove("modal-open");
+        resetReportState();
+        reportStallId = null;
+      });
+      reportDialog.addEventListener("cancel", function () {
+        document.body.classList.remove("modal-open");
+        resetReportState();
+        reportStallId = null;
+      });
+    }
+    if (reportForm) {
+      reportForm.addEventListener("submit", onSubmitReport);
+      reportForm.addEventListener("change", function (event) {
+        if (event.target && event.target.name === "reason") setReasonError("");
+      });
+    }
+    if (reportDetails) {
+      reportDetails.addEventListener("input", function () {
+        if (fieldReportDetails && fieldReportDetails.classList.contains("has-error")) {
+          setFieldError(fieldReportDetails, errReportDetails, reportDetails, "");
+        }
       });
     }
 
