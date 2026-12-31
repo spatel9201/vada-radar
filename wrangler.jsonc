@@ -1,7 +1,21 @@
 {
+  // Vada Radar — Cloudflare Worker: static site + API on D1.
+  // Database: vada-radar (APAC). Apply schema changes with:
+  //   bun x wrangler d1 migrations apply vada-radar --remote
   "name": "vada-radar",
+  "main": "worker.js",
   "compatibility_date": "2026-12-28",
   "assets": {
-    "directory": "."
-  }
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api", "/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "vada-radar",
+      "database_id": "433a5fc1-00a4-4c00-9527-5b8cb86da3df",
+      "migrations_dir": "migrations"
+    }
+  ]
 }

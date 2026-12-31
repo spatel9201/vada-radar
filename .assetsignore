@@ -8,6 +8,8 @@
 .cloud-attachments
 .env
 .env.*
+.dev.vars
+.dev.vars.*
 node_modules
 bun.lock*
 package-lock.json
@@ -18,5 +20,8 @@ package.json
 wrangler.jsonc
 server.js
 moderate.js
+worker.js
+catalog.js
+migrations
 *.sqlite
 *.sqlite-*

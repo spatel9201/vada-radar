@@ -7,11 +7,9 @@ A fun Mumbai vada pav locator and the live **People's Ranking** board.
 
 ## Try it online
 
-The site's new home is <https://vadaradar.com/>. It is set up for Cloudflare Workers as static assets, with auto-deploys from `main` once the Worker is connected (see [Deploy to Cloudflare](#deploy-to-cloudflare)). The old GitHub Pages copy at <https://spatel9201.github.io/vada-radar/> still works.
+The site is live at <https://vadaradar.com/> (also <https://www.vadaradar.com/>). A Cloudflare Worker serves the static site and runs the live API (`worker.js`) with data in Cloudflare D1. Rankings, reviews, reports and shared community pins are shared by every visitor. The old GitHub Pages copy at <https://spatel9201.github.io/vada-radar/> is static only: the map still works, but pins stay in each browser and the rankings page shows its offline notice.
 
-Static hosts serve files only, so the rankings page (for example at <https://vadaradar.com/rankings>) shows "The live tally is offline." until the tally moves to a hosted API (Cloudflare Workers + D1). On a static host the map still works, but community pins stay in each visitor's browser and Good spot votes are off. Run the Bun server below for the full shared map and live rankings.
-
-## Run it
+## Run it locally
 
 Needs [Bun](https://bun.sh) (tested on 1.4) — no npm packages.
 
@@ -23,65 +21,102 @@ bun server.js
 
 Open <http://127.0.0.1:4173/> for the map and <http://127.0.0.1:4173/rankings> for the live board.
 
-The rankings, shared community pins, Good spot votes and reports need this server because data lives in SQLite. If you upload only the static files to a static host, the map still works with pins saved in the browser only, and the rankings page shows a clear offline notice instead of fake numbers.
+`server.js` runs the same API as the live Worker, but with a local SQLite file. The production site uses `worker.js` and D1. Both follow the same rules and return the same messages. If the API is offline or missing (for example on a static host), the map still works with pins saved in the browser only, and the rankings page shows a clear offline notice instead of fake numbers.
 
 ### Settings (environment variables)
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `PORT` | `4173` | Port to listen on |
-| `HOST` | `127.0.0.1` | Interface to bind. Use `0.0.0.0` (or put it behind a reverse proxy) to take it live |
-| `VADA_DB` | `vada-radar.sqlite` | SQLite file, relative to where you start the server. `:memory:` makes a throwaway tally |
-| `VADA_SALT` | generated | Stable salt for network hashes. If unset, one random salt is generated and kept in the database |
-| `TRUST_PROXY` | off | Set to `1` behind a reverse proxy to read the client IP from `X-Forwarded-For` (and HTTPS from `X-Forwarded-Proto`) |
+| `PORT` | `4173` | Port to listen on (Bun server only) |
+| `HOST` | `127.0.0.1` | Interface to bind (Bun server only). Use `0.0.0.0` (or put it behind a reverse proxy) to take it live |
+| `VADA_DB` | `vada-radar.sqlite` | SQLite file for the Bun server, relative to where you start it. `:memory:` makes a throwaway tally |
+| `VADA_SALT` | generated | Stable salt for network hashes. If unset, one random salt is generated and kept in the database (`meta` table on D1) |
+| `TRUST_PROXY` | off | Set to `1` behind a reverse proxy to read the client IP from `X-Forwarded-For` (Bun server only) |
 | `VADA_REPORT_WEBHOOK` | off | Optional webhook URL. Each new review, stall report or pin report sends a JSON POST there (with `text` and `content` fields for chat bots that use incoming webhooks) |
 
-If you expose the server to the internet, run it behind HTTPS (for example a reverse proxy) so the voter cookie gets its `Secure` flag, and back up the `.sqlite` file (plus `-wal`/`-shm` while it is running).
+If you expose the Bun server to the internet, run it behind HTTPS (for example a reverse proxy) so the voter cookie gets its `Secure` flag, and back up the `.sqlite` file (plus `-wal`/`-shm` while it is running). On Cloudflare, set `VADA_SALT` or `VADA_REPORT_WEBHOOK` as Worker secrets from the repo folder: `npx wrangler secret put VADA_REPORT_WEBHOOK`.
 
 ## Deploy to Cloudflare
 
-The repo deploys as a static-assets-only Worker. No server code runs there yet, so the map works (pins stay in each browser) and the rankings page shows its offline notice.
+The live site runs as one Worker named `vada-radar`.
 
-| File | Role |
+| Piece | Role |
 | --- | --- |
-| `wrangler.jsonc` | Worker config: name `vada-radar`, assets from the repo root |
-| `.assetsignore` | Keeps server code, docs, config, dotfiles and database files out of the upload |
+| `worker.js` | Live API: rankings, vouches, reviews, review reports, stall reports, shared pins, Good spot votes and pin reports. Reads and writes D1 |
+| `ASSETS` binding | Serves the static site files from the repo root (filtered by `.assetsignore`) |
+| `DB` binding | Cloudflare D1 database `vada-radar` (APAC region, id `433a5fc1-00a4-4c00-9527-5b8cb86da3df`) |
+| `migrations/` | D1 schema changes, applied with Wrangler |
+| `catalog.js` | Curated stall ids, names, rank tags and map bounds for the Worker. Keep it in sync with `data.js` when you add or rename a stall or tag |
+| `wrangler.jsonc` | Worker config: `main` is `worker.js`, assets come from `.`, `/api` and `/api/*` run the Worker first, and `DB` is bound to the D1 database |
 
-With Cloudflare Workers Builds (Git integration). Use the Workers Git import, not the "Continue to Pages" link: Pages does not read `.assetsignore` and would publish `server.js`, the README and the other repo files.
+### Deploy from your computer
 
-1. In the dashboard, go to **Workers & Pages** > **Create application** > **GitHub**, allow access to `spatel9201/vada-radar`, and import it.
-2. Keep the Worker name `vada-radar` and the production branch `main`. Leave the build command empty and keep the deploy command `npx wrangler deploy`. Select **Save and Deploy**.
-3. Open the Worker > **Settings** > **Domains & Routes** > **Add** > **Custom Domain**, enter `vadaradar.com`, and select **Add Custom Domain**. Cloudflare creates the DNS record and certificate because the domain is in the same account.
-4. For `www.vadaradar.com`, pick one option:
-   - Add it as a second Custom Domain (repeat step 3). Both names serve the site, and the canonical tags point search engines to `vadaradar.com`.
-   - Or redirect it to the apex. In the `vadaradar.com` zone, add a proxied DNS record for `www` (type `AAAA`, value `100::`, or type `A`, value `192.0.2.0`), then add a Redirect Rule that sends `www.vadaradar.com` to `https://vadaradar.com/` with status 301. Do not also add `www` as a Custom Domain.
-5. In **Web Analytics**, select **Add a site** and pick `vadaradar.com`. Automatic setup is on by default for proxied domains. After the site is live, check the page source for `beacon.min.js`; if it is missing, set the site to **Enable with JS Snippet installation** and add the snippet to both HTML pages.
+Run these from the repo folder with Node 22.19 or newer, or replace `npx wrangler` with `bun x wrangler` if you use Bun (D1 commands and deploy work with Bun; for `wrangler login` and `wrangler dev`, use Node if Bun gives trouble).
 
-Every push to `main` deploys again. Workers static assets redirect `/index.html` to `/` and `/rankings.html` to `/rankings` (307), so the links in the pages keep working. Free plan limits: 3,000 build minutes a month, and requests for static assets are free and unlimited. A future API Worker has 100,000 requests a day on the free plan.
+```bash
+npx wrangler login
+npx wrangler d1 migrations apply vada-radar --remote   # once, and after each new migration
+npx wrangler deploy
+```
+
+`wrangler deploy` uploads `worker.js` plus the static files. If you add a migration under `migrations/`, apply it to the remote database before or with the deploy; the deploy does not run migrations.
+
+### Auto-deploy from GitHub
+
+The Worker is connected to `spatel9201/vada-radar`, branch `main` (Workers Builds). Each push runs `npx wrangler deploy` using `wrangler.jsonc`. Keep the `database_id` in `wrangler.jsonc` in the repo so builds bind the right D1 database. Migrations are not part of the build; run `npx wrangler d1 migrations apply vada-radar --remote` yourself when the schema changes.
+
+### Custom domains (apex and www)
+
+`vadaradar.com` and `www.vadaradar.com` are both Custom Domains on the Worker. Both serve the full site and API, and the canonical links point search engines to `vadaradar.com`.
+
+To add another subdomain:
+
+1. Open the Worker > **Settings** > **Domains & Routes** > **Add Domain**.
+2. Pick the zone `vadaradar.com` from the list. This popup searches your Cloudflare zones, so typing `www.vadaradar.com` here shows "No zones match" — the zone is `vadaradar.com`.
+3. On the "Connect to vadaradar.com" screen, type `www` in the **Subdomain** box (leave it empty for the root domain) and select **Add domain**. Cloudflare creates the DNS record and certificate.
+
+To redirect `www` to the apex instead of serving both: in the `vadaradar.com` zone, add a proxied DNS record for `www` (type `AAAA`, value `100::`, or type `A`, value `192.0.2.0`), then add a Redirect Rule that sends `www.vadaradar.com` to `https://vadaradar.com/` with status 301. Do not also add `www` as a Custom Domain if you use the redirect.
+
+### Local Worker testing
+
+Wrangler's local server does not work under Bun (it prints "Wrangler can't forward requests to your Worker under Bun"). Use Node for `wrangler dev`:
+
+```bash
+npx wrangler d1 migrations apply vada-radar --local
+npx wrangler dev
+```
+
+This runs the Worker at <http://127.0.0.1:8787> with a local copy of D1. `npx wrangler deploy` and the D1 commands also work from Node if you prefer.
+
+Free plan limits (check Cloudflare for current numbers): the Workers free plan includes 100,000 requests a day and static asset requests are free; D1 free includes 5 million rows read and 100,000 rows written a day.
 
 ## What is public
 
-Static file serving is an allowlist: only the eight site files (`index.html`, `rankings.html`, `manifest.webmanifest`, `styles.css`, `rankings.css`, `app.js`, `rankings.js`, `data.js`) and known web assets under `assets/` can be fetched. `server.js`, `moderate.js`, the database, docs and dotfiles return 404. `/rankings/` redirects to `/rankings` so relative assets load.
+Static file serving by `server.js` is an allowlist: only the eight site files (`index.html`, `rankings.html`, `manifest.webmanifest`, `styles.css`, `rankings.css`, `app.js`, `rankings.js`, `data.js`) and known web assets under `assets/` can be fetched. `server.js`, `moderate.js`, the database, docs and dotfiles return 404. `/rankings/` redirects to `/rankings` so relative assets load.
 
-On Cloudflare, `.assetsignore` limits the upload to the same eight site files plus `assets/`. `server.js`, `moderate.js`, `package.json`, `wrangler.jsonc`, the README, dotfiles and database files are not uploaded, so they cannot be fetched from <https://vadaradar.com/>.
+On Cloudflare, `.assetsignore` limits the upload to the same eight site files plus `assets/`. `server.js`, `worker.js`, `catalog.js`, `moderate.js`, `migrations/`, `package.json`, `wrangler.jsonc`, the README, dotfiles and database files are not uploaded, so they cannot be fetched from <https://vadaradar.com/>.
 
 ## How the tally stays fair
 
-- **Server-counted.** The browser never sends a count. Counts are added and returned by `server.js` from SQLite.
-- **One vouch per stall per device.** A random token lives in an `HttpOnly`, `SameSite=Lax` cookie; the database stores only its SHA-256 hash. Re-vouching edits the same row. One review per stall per device too (edit or delete it anytime).
+- **Server-counted.** The browser never sends a count. Counts are added and returned by `server.js` from SQLite locally, and by `worker.js` from D1 on Cloudflare.
+- **One vouch per stall per device.** A random token lives in an `HttpOnly`, `SameSite=Lax` cookie scoped to `vadaradar.com` (shared by the apex and `www`); the database stores only its SHA-256 hash. Re-vouching edits the same row. One review per stall per device too (edit or delete it anytime).
 - **Best-part highlights count people, not clicks.** Pick any number of best parts; a voter who picks the same tag in both a vouch and a review counts once for that tag.
 - **Daily per-network caps.** One network can add at most 20 new devices, 60 new vouches and 20 new reviews per 24 hours. IPv6 addresses are grouped by `/64` prefix so rotating the lower bits does not reset the quota.
-- **Short-term rate limits.** 60 vouch writes and 12 review writes per network per 10 minutes; 30 review reports and 20 stall reports per network per day. Writes must come from the same origin.
+- **Short-term rate limits.** 60 vouch writes and 12 review writes per network per 10 minutes; 30 review reports and 20 stall reports per network per day. Writes must come from the same origin. The Worker stores these short-term limits in a D1 `rate_events` table so they hold across Worker instances.
 - **One Good spot per pin per device.** Votes use the same cookie voter id as the ranking. A pin becomes a **Community pick** at 3 Good spot votes and loses the badge if votes fall below 3. A creator can remove their own pin at any time.
 - **Pin limits.** Per network: 10 new pins and 60 new Good spot votes per 24 hours, 12 pin writes and 60 Good spot changes per 10 minutes, and 20 pin reports per day. Pin names top out at 48 characters, areas at 64, notes at 140 and names at 24; links are blocked in pins and reports.
 - **Clean input, clean output.** Names are optional (max 24 chars), reviews are 4–280 chars and cannot contain links (`http://`, `https://`, `www.`). Reviews and names are stored as plain text and escaped on render, never treated as HTML.
 - **Honest limits.** No system is perfect: someone with many devices across many networks could still stuff the ballot. These checks stop casual spam and keep the board honest enough for Mumbai food gossip. This is a fun poll, not a scientific survey.
 
-To change the limits, edit `LIMITS` at the top of `server.js`.
+To change the limits, edit `LIMITS` at the top of `server.js` and `worker.js` (keep both in sync).
 
 ## Moderation
 
-Every review written by someone else has a **Report** button, every curated stall card has a **Report a problem** button (permanently closed, moved, wrong timings, wrong details, or something else), and every shared pin added by someone else has a **Report pin** button. Reports do not hide anything automatically (so nobody can silence a rival with one click). They are stored in SQLite for the operator. New reports print a line in the server log, and if `VADA_REPORT_WEBHOOK` is set, the server also POSTs a small JSON alert to that URL. No email is sent by default. You can also list everything in the server folder with the same `VADA_DB` value as the running server:
+Every review written by someone else has a **Report** button, every curated stall card has a **Report a problem** button (permanently closed, moved, wrong timings, wrong details, or something else), and every shared pin added by someone else has a **Report pin** button. Reports do not hide anything automatically (so nobody can silence a rival with one click). They are stored for the operator. New reports print a line in the server log, and if `VADA_REPORT_WEBHOOK` is set, the server also POSTs a small JSON alert to that URL. No email is sent by default.
+
+### Bun server (local SQLite)
+
+List and edit everything in the server folder with the same `VADA_DB` value as the running server:
 
 ```bash
 bun moderate.js list                            # reviews, most reported first
@@ -94,21 +129,49 @@ bun moderate.js pin-reports                     # pin reports with details
 bun moderate.js clear-pin-reports <pinId>       # delete pin reports after checking
 ```
 
-Run `bun moderate.js` with no arguments for usage. Reports, shared pins and Good spot votes need the Bun server; on a static-only host the report form shows an offline message and pins stay in the browser.
+Run `bun moderate.js` with no arguments for usage. This CLI reads only the local SQLite file, not the live D1 database.
+
+### Live site (Cloudflare D1)
+
+The live reports and pins are in D1. Run SQL with Wrangler from the repo folder (use `npx wrangler` or `bun x wrangler`):
+
+```bash
+npx wrangler d1 execute vada-radar --remote --command "SELECT r.id, r.stall_id, r.body, COUNT(p.voter_id) AS reports FROM reviews r LEFT JOIN review_reports p ON p.review_id = r.id GROUP BY r.id ORDER BY reports DESC, r.updated_at DESC"
+```
+
+Useful commands:
+
+| Task | SQL |
+| --- | --- |
+| Reviews with report counts | `SELECT r.id, r.stall_id, r.name, r.body, COUNT(p.voter_id) AS reports FROM reviews r LEFT JOIN review_reports p ON p.review_id = r.id GROUP BY r.id ORDER BY reports DESC, r.updated_at DESC` |
+| Delete a review and its reports | `DELETE FROM review_reports WHERE review_id = <id>` then `DELETE FROM reviews WHERE id = <id>` |
+| Stall reports | `SELECT stall_id, reason, details, created_at FROM stall_reports ORDER BY created_at DESC` |
+| Clear stall reports | `DELETE FROM stall_reports WHERE stall_id = '<stallId>'` |
+| Pins with votes and reports | `SELECT p.id, p.name, p.area, p.added_by, (SELECT COUNT(*) FROM community_pin_votes v WHERE v.pin_id = p.id) AS votes, (SELECT COUNT(*) FROM community_pin_reports r WHERE r.pin_id = p.id) AS reports FROM community_pins p ORDER BY votes DESC, p.created_at DESC` |
+| Pin reports | `SELECT pin_id, reason, details, created_at FROM community_pin_reports ORDER BY created_at DESC` |
+| Delete a pin, its votes and reports | `DELETE FROM community_pin_votes WHERE pin_id = '<pinId>'` then `DELETE FROM community_pin_reports WHERE pin_id = '<pinId>'` then `DELETE FROM community_pins WHERE id = '<pinId>'` |
+| Clear pin reports | `DELETE FROM community_pin_reports WHERE pin_id = '<pinId>'` |
+
+`created_at` values are milliseconds since 1970; wrap them with `datetime(created_at / 1000, 'unixepoch')` to read them as times. Put each SQL statement inside the `--command "..."` quotes as shown above.
+
+To get report alerts, set a webhook secret on the Worker (`npx wrangler secret put VADA_REPORT_WEBHOOK`, or add it in the dashboard under the Worker's variables and secrets). To read report log lines, use `wrangler tail` or turn on Workers Logs in the Cloudflare dashboard.
 
 ## Files
 
 | File | Role |
 | --- | --- |
-| `server.js` | Bun static server + SQLite + `/api/rankings`, `/api/vote`, `/api/review`, `/api/review/report`, `/api/stall-report`, `/api/pins`, `/api/pins/vote`, `/api/pin-report` |
-| `moderate.js` | Operator CLI to list reviews, stall reports and pins, remove reviews and pins, and clear reports |
+| `worker.js` | Cloudflare Worker: static assets fallback + `/api/rankings`, `/api/vote`, `/api/review`, `/api/review/report`, `/api/stall-report`, `/api/pins`, `/api/pins/vote`, `/api/pin-report` on D1 |
+| `catalog.js` | Curated stall ids, names, tags and map bounds for `worker.js` (mirrors `data.js`) |
+| `migrations/` | D1 schema migrations (`0001_init.sql`) |
+| `server.js` | Bun local server: static files + the same API on SQLite |
+| `moderate.js` | Operator CLI to list reviews, stall reports and pins, remove reviews and pins, and clear reports (local SQLite) |
 | `index.html`, `styles.css`, `app.js` | Map page |
 | `rankings.html`, `rankings.css`, `rankings.js` | Live ranking page |
-| `data.js` | Shared stall data and best-part tags (used by browser and server) |
+| `data.js` | Shared stall data and best-part tags (used by browser, Bun server and CLI) |
 | `manifest.webmanifest`, `assets/icons/` | Home-screen app info and PNG icons rendered from `assets/icons/icon.svg` (iOS and Android) |
 | `assets/` | Fonts, Leaflet, favicon and icons (all local; only map tiles come from OpenStreetMap) |
-| `wrangler.jsonc`, `.assetsignore` | Cloudflare Workers static-assets config and upload exclusions |
+| `wrangler.jsonc`, `.assetsignore` | Cloudflare Worker config (static assets + D1 binding) and upload exclusions |
 
 Share links use `/?stall=<id>` for a curated stall or `/?pin=<pinId>` for a shared community pin (legacy local pins still use `/?pin=<code>`); the map opens with that spot selected. Rankings links accept `rankings.html?stall=<id>` (or `/rankings?stall=<id>`) and open that stall's review dialog once the live tally is running. Both footers hide the home-screen note when the site already runs as an installed app.
 
-Community pins are shared through the Bun server when it is running. If the pin API is offline, new pins fall back to this browser's `localStorage` and are marked as local-only; pins saved earlier in a browser stay visible as local-only next to shared pins. Community pins are not part of the stall ranking.
+Community pins are shared through the running API (`server.js` locally, `worker.js` on Cloudflare). If the pin API is offline, new pins fall back to this browser's `localStorage` and are marked as local-only; pins saved earlier in a browser stay visible as local-only next to shared pins. Community pins are not part of the stall ranking.
