@@ -183,7 +183,7 @@ Report alerts are optional and independent: set `VADA_REPORT_WEBHOOK` for a webh
 | `rankings.html`, `rankings.css`, `rankings.js` | Live ranking page |
 | `data.js` | Shared stall data and best-part tags (used by browser, Bun server and CLI) |
 | `manifest.webmanifest`, `assets/icons/` | Home-screen app info and PNG icons rendered from `assets/icons/icon.svg` (iOS and Android) |
-| `assets/` | Fonts, Leaflet, favicon and icons (all local; only map tiles come from OpenStreetMap) |
+| `assets/` | Fonts, Leaflet, favicons and icons (all local; only map tiles come from OpenStreetMap). `assets/favicon.svg` and the 32 px and 16 px PNG tab icons use the same vada pav glyph as `assets/icons/icon.svg`; update them together |
 | `wrangler.jsonc`, `.assetsignore` | Cloudflare Worker config (static assets + D1 binding) and upload exclusions |
 
 Share links use `/?stall=<id>` for a curated stall or `/?pin=<pinId>` for a shared community pin (legacy local pins still use `/?pin=<code>`); the map opens with that spot selected. Rankings links accept `rankings.html?stall=<id>` (or `/rankings?stall=<id>`) and open that stall's review dialog once the live tally is running. Both footers hide the home-screen note when the site already runs as an installed app.
