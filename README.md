@@ -32,9 +32,11 @@ Open <http://127.0.0.1:4173/> for the map and <http://127.0.0.1:4173/rankings> f
 | `VADA_DB` | `vada-radar.sqlite` | SQLite file for the Bun server, relative to where you start it. `:memory:` makes a throwaway tally |
 | `VADA_SALT` | generated | Stable salt for network hashes. If unset, one random salt is generated and kept in the database (`meta` table on D1) |
 | `TRUST_PROXY` | off | Set to `1` behind a reverse proxy to read the client IP from `X-Forwarded-For` (Bun server only) |
-| `VADA_REPORT_WEBHOOK` | off | Optional webhook URL. Each new review, stall report or pin report sends a JSON POST there (with `text` and `content` fields for chat bots that use incoming webhooks) |
+| `VADA_REPORT_WEBHOOK` | off | Optional webhook URL. Each new review, stall report or pin report sends a JSON POST there (with `text` and `content` fields for chat bots that use incoming webhooks). Works on the Worker and the Bun server |
+| `VADA_REPORT_EMAIL` | off | Email address that receives an alert for each new review, stall or pin report. Needs the `REPORT_EMAIL` binding and Cloudflare Email Service with a sending domain onboarded (`vadaradar.com` for the default From) (Worker only). On Workers Free the address must be a verified destination address in your Cloudflare account |
+| `VADA_REPORT_FROM` | `Vada Radar <reports@vadaradar.com>` | From address for report alert emails (Worker only). Must be on a domain onboarded to Cloudflare Email Service |
 
-If you expose the Bun server to the internet, run it behind HTTPS (for example a reverse proxy) so the voter cookie gets its `Secure` flag, and back up the `.sqlite` file (plus `-wal`/`-shm` while it is running). On Cloudflare, set `VADA_SALT` or `VADA_REPORT_WEBHOOK` as Worker secrets from the repo folder: `npx wrangler secret put VADA_REPORT_WEBHOOK`.
+If you expose the Bun server to the internet, run it behind HTTPS (for example a reverse proxy) so the voter cookie gets its `Secure` flag, and back up the `.sqlite` file (plus `-wal`/`-shm` while it is running). On Cloudflare, set `VADA_SALT`, `VADA_REPORT_WEBHOOK` or `VADA_REPORT_EMAIL` as Worker secrets from the repo folder: `npx wrangler secret put VADA_REPORT_EMAIL` (or add them in the dashboard under the Worker's variables and secrets). Email alerts run only on the Cloudflare Worker; the local Bun server sends webhooks only.
 
 ## Deploy to Cloudflare
 
@@ -42,12 +44,12 @@ The live site runs as one Worker named `vada-radar`.
 
 | Piece | Role |
 | --- | --- |
-| `worker.js` | Live API: rankings, vouches, reviews, review reports, stall reports, shared pins, Good spot votes and pin reports. Reads and writes D1 |
+| `worker.js` | Live API: rankings, vouches, reviews, review reports, stall reports, shared pins, Good spot votes and pin reports. Reads and writes D1; sends report alert emails when configured |
 | `ASSETS` binding | Serves the static site files from the repo root (filtered by `.assetsignore`) |
 | `DB` binding | Cloudflare D1 database `vada-radar` (APAC region, id `433a5fc1-00a4-4c00-9527-5b8cb86da3df`) |
 | `migrations/` | D1 schema changes, applied with Wrangler |
 | `catalog.js` | Curated stall ids, names, rank tags and map bounds for the Worker. Keep it in sync with `data.js` when you add or rename a stall or tag |
-| `wrangler.jsonc` | Worker config: `main` is `worker.js`, assets come from `.`, `/api` and `/api/*` run the Worker first, and `DB` is bound to the D1 database |
+| `wrangler.jsonc` | Worker config: `main` is `worker.js`, assets come from `.`, `/api` and `/api/*` run the Worker first, `DB` is bound to the D1 database, and `REPORT_EMAIL` is a `send_email` binding for report alert emails |
 
 ### Deploy from your computer
 
@@ -112,7 +114,19 @@ To change the limits, edit `LIMITS` at the top of `server.js` and `worker.js` (k
 
 ## Moderation
 
-Every review written by someone else has a **Report** button, every curated stall card has a **Report a problem** button (permanently closed, moved, wrong timings, wrong details, or something else), and every shared pin added by someone else has a **Report pin** button. Reports do not hide anything automatically (so nobody can silence a rival with one click). They are stored for the operator. New reports print a line in the server log, and if `VADA_REPORT_WEBHOOK` is set, the server also POSTs a small JSON alert to that URL. No email is sent by default.
+Every review written by someone else has a **Report** button, every curated stall card has a **Report a problem** button (permanently closed, moved, wrong timings, wrong details, or something else), and every shared pin added by someone else has a **Report pin** button. Reports do not hide anything automatically (so nobody can silence a rival with one click). They are stored for the operator. New reports print a line in the server log. If `VADA_REPORT_WEBHOOK` is set, the server also POSTs a small JSON alert to that URL. On Cloudflare, if `VADA_REPORT_EMAIL` is set, the Worker also emails the alert through Cloudflare Email Service. Alerts are optional and independent: each channel catches its own errors, so a failed alert never blocks a report or the other channel.
+
+### Report alert email (Cloudflare Email Service)
+
+The live Worker can send an email for every new review, stall or pin report. It uses Cloudflare Email Service through the `REPORT_EMAIL` binding in `wrangler.jsonc` (already part of the Worker). No npm package or third-party account is needed.
+
+1. **Onboard the sending domain.** In the Cloudflare dashboard go to **Compute** > **Email Service** > **Email Sending**, select **Onboard Domain**, choose `vadaradar.com`, and select **Done**. Cloudflare adds MX, SPF and DKIM records on `cf-bounce.vadaradar.com` and adds a DMARC record if the domain has none. It does not change the root MX records, so another mail provider on the domain keeps working. DNS usually takes 5-15 minutes.
+2. **Verify your PurelyMail inbox.** Go to **Compute** > **Email Service** > **Email Routing** > **Destination Addresses**, enter the PurelyMail address that should get alerts, and select **Verify email address** in the message Cloudflare sends to that inbox. Do not turn on Email Routing for `vadaradar.com` if another provider handles its inbound mail; you only need the destination address. On the Workers Free plan, Email Sending delivers only to verified destination addresses, and those sends are free (they do not count toward daily or monthly quotas).
+3. **Set the recipient on the Worker.** In the dashboard open the `vada-radar` Worker > **Settings** > **Variables and Secrets** > **Add**, choose **Secret**, set the name to `VADA_REPORT_EMAIL` and the value to your verified PurelyMail address. Or run `npx wrangler secret put VADA_REPORT_EMAIL` from the repo folder. The address stays out of the repo and is never shown on the site.
+4. **Optional: change the sender.** Alerts come from `Vada Radar <reports@vadaradar.com>` by default. Set the Worker text variable `VADA_REPORT_FROM` to another address on an onboarded domain if you want a different or fun internal name (for example `mirchi@vadaradar.com`). Cloudflare lets you send from any address on the onboarded domain; the address needs no mailbox. Replies go to `VADA_REPORT_EMAIL` (Reply-To).
+5. **Test it.** Send a report from the live site and check the PurelyMail inbox. While testing, `npx wrangler tail` shows log lines; a failed email logs `Report email failed: <code>`. Common codes: `E_SENDER_DOMAIN_NOT_AVAILABLE` (domain not onboarded for sending), `E_RECIPIENT_PLAN_RESTRICTED` (destination not verified) and `E_EMAIL_SENDING_NOT_READY` (DNS still propagating).
+
+To get a webhook instead (or as well), set `VADA_REPORT_WEBHOOK` to any URL that accepts a JSON POST. Each alert has `text` and `content` fields for chat incoming webhooks (Discord uses `content`, Slack uses `text`) plus the report fields.
 
 ### Bun server (local SQLite)
 
@@ -154,13 +168,13 @@ Useful commands:
 
 `created_at` values are milliseconds since 1970; wrap them with `datetime(created_at / 1000, 'unixepoch')` to read them as times. Put each SQL statement inside the `--command "..."` quotes as shown above.
 
-To get report alerts, set a webhook secret on the Worker (`npx wrangler secret put VADA_REPORT_WEBHOOK`, or add it in the dashboard under the Worker's variables and secrets). To read report log lines, use `wrangler tail` or turn on Workers Logs in the Cloudflare dashboard.
+Report alerts are optional and independent: set `VADA_REPORT_WEBHOOK` for a webhook, `VADA_REPORT_EMAIL` for email, or both. To read report log lines, use `wrangler tail` or turn on Workers Logs in the Cloudflare dashboard.
 
 ## Files
 
 | File | Role |
 | --- | --- |
-| `worker.js` | Cloudflare Worker: static assets fallback + `/api/rankings`, `/api/vote`, `/api/review`, `/api/review/report`, `/api/stall-report`, `/api/pins`, `/api/pins/vote`, `/api/pin-report` on D1 |
+| `worker.js` | Cloudflare Worker: static assets fallback + `/api/rankings`, `/api/vote`, `/api/review`, `/api/review/report`, `/api/stall-report`, `/api/pins`, `/api/pins/vote`, `/api/pin-report` on D1; sends webhook and email report alerts when configured |
 | `catalog.js` | Curated stall ids, names, tags and map bounds for `worker.js` (mirrors `data.js`) |
 | `migrations/` | D1 schema migrations (`0001_init.sql`) |
 | `server.js` | Bun local server: static files + the same API on SQLite |

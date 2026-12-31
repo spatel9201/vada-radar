@@ -9,6 +9,11 @@
      VADA_SALT=<hex>             stable salt for network hashes (default: one
                                  random salt kept in the meta table)
      VADA_REPORT_WEBHOOK=<url>   optional webhook URL for new report alerts
+     VADA_REPORT_EMAIL=<address> optional email address for report alerts
+                                 (uses the REPORT_EMAIL send_email binding;
+                                 Free plan needs a verified destination address)
+     VADA_REPORT_FROM=<address>  optional From for report alert emails
+                                 (default: Vada Radar <reports@vadaradar.com>)
 
    Integrity model: same as server.js.
    - Every vouch/review write needs a voter token in an HttpOnly cookie.
@@ -46,6 +51,16 @@ const MAX_REVIEW = 280;
 const MIN_REVIEW = 4;
 const MAX_REPORT_DETAILS = 200;
 const REPORT_REASONS = new Set(["closed", "moved", "timings", "details", "other"]);
+const REPORT_REASON_LABELS = {
+  closed: "Permanently closed",
+  moved: "Moved somewhere else",
+  timings: "Wrong timings",
+  details: "Wrong details",
+  other: "Something else"
+};
+const REPORT_FROM_DEFAULT = { name: "Vada Radar", email: "reports@vadaradar.com" };
+const REPORT_FOOTER = "Reports stay in D1 until you check them. See README > Moderation > Live site for SQL.";
+const SITE_URL = "https://vadaradar.com";
 const PIN_MAX_NAME = 48;
 const PIN_MAX_AREA = 64;
 const PIN_MAX_NOTE = 140;
@@ -309,28 +324,146 @@ async function readJson(req) {
   }
 }
 
-async function notifyReport(env, payload) {
-  const webhook = String(env.VADA_REPORT_WEBHOOK || "").trim();
-  if (!webhook) return;
-  const stallName = STALL_NAMES[payload.stallId] || payload.stallId;
-  const message =
-    payload.type === "stall"
-      ? `Vada Radar stall report: ${stallName} (${payload.stallId}) \u2014 ${payload.reason}` +
-        (payload.details ? ` \u2014 ${payload.details}` : "")
-      : payload.type === "pin"
-        ? `Vada Radar pin report: ${payload.pinName || payload.pinId} (${payload.pinId}) \u2014 ${payload.reason}` +
-          (payload.details ? ` \u2014 ${payload.details}` : "")
-        : `Vada Radar review report: review #${payload.reviewId} (stall: ${payload.stallId})`;
+function reportReasonLabel(reason) {
+  return REPORT_REASON_LABELS[reason] || cleanText(reason) || "Something else";
+}
+
+function isEmailAddress(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+/* The send_email binding accepts a plain address or { name, email }. */
+function reportFromAddress(value) {
+  const raw = cleanText(value || "");
+  if (!raw) return REPORT_FROM_DEFAULT;
+  const named = /^(.*?)\s*<([^<>\s]+@[^<>\s]+)>$/.exec(raw);
+  if (named && named[1]) return { name: named[1], email: named[2] };
+  if (isEmailAddress(raw)) return raw;
+  console.warn("Report email note: VADA_REPORT_FROM is not a valid email address; using the default sender.");
+  return REPORT_FROM_DEFAULT;
+}
+
+/* One alert per new report, shared by both channels: a short chat-friendly
+   line for webhooks and a fuller plain-text email for the operator. */
+function buildReportAlert(payload) {
+  const stallId = cleanText(payload.stallId || "");
+  const stallName = cleanText(STALL_NAMES[payload.stallId] || stallId || "Unknown stall");
+  const reasonText = reportReasonLabel(payload.reason);
+  const details = cleanText(payload.details || "");
+
+  if (payload.type === "stall") {
+    return {
+      subject: "[Vada Radar] Stall report: " + stallName + " - " + reasonText,
+      text: [
+        "New stall report on Vada Radar.",
+        "",
+        "Stall: " + stallName + " (" + stallId + ")",
+        "Reason: " + reasonText,
+        "Details: " + (details || "(none)"),
+        "",
+        "Open the stall: " + SITE_URL + "/?stall=" + encodeURIComponent(stallId),
+        "",
+        REPORT_FOOTER
+      ].join("\n"),
+      message:
+        "Vada Radar stall report: " + stallName + " (" + stallId + ") \u2014 " + reasonText +
+        (details ? " \u2014 " + details : "")
+    };
+  }
+
+  if (payload.type === "pin") {
+    const pinId = cleanText(payload.pinId || "");
+    const pinName = cleanText(payload.pinName || "") || pinId || "Unknown pin";
+    return {
+      subject: "[Vada Radar] Pin report: " + pinName + " - " + reasonText,
+      text: [
+        "New community pin report on Vada Radar.",
+        "",
+        "Pin: " + pinName + " (" + pinId + ")",
+        "Area: " + (cleanText(payload.pinArea || "") || "(not given)"),
+        "Note: " + (cleanText(payload.pinNote || "") || "(none)"),
+        "Reason: " + reasonText,
+        "Details: " + (details || "(none)"),
+        "",
+        "Open the pin: " + SITE_URL + "/?pin=" + encodeURIComponent(pinId),
+        "",
+        REPORT_FOOTER
+      ].join("\n"),
+      message:
+        "Vada Radar pin report: " + pinName + " (" + pinId + ") \u2014 " + reasonText +
+        (details ? " \u2014 " + details : "")
+    };
+  }
+
+  const reviewText = cleanText(payload.reviewText || "");
+  return {
+    subject: "[Vada Radar] Review report: " + stallName,
+    text: [
+      "New review report on Vada Radar.",
+      "",
+      "Stall: " + stallName + " (" + stallId + ")",
+      "Review #" + payload.reviewId + (reviewText ? ': "' + reviewText + '"' : ""),
+      "",
+      "Open the stall's reviews: " + SITE_URL + "/rankings?stall=" + encodeURIComponent(stallId),
+      "",
+      REPORT_FOOTER
+    ].join("\n"),
+    message:
+      "Vada Radar review report: review #" + payload.reviewId +
+      " (stall: " + stallName + " / " + stallId + ")"
+  };
+}
+
+async function sendReportWebhook(webhook, alert, payload) {
   try {
-    await fetch(webhook, {
+    const res = await fetch(webhook, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: message, content: message, ...payload }),
+      body: JSON.stringify({ text: alert.message, content: alert.message, ...payload }),
       signal: AbortSignal.timeout(5000)
     });
+    if (!res.ok) console.warn("Report webhook failed: HTTP " + res.status);
   } catch (err) {
     console.warn("Report webhook failed:", err && err.message ? err.message : err);
   }
+}
+
+/* Cloudflare Email Service (Workers send_email binding). Optional: skips when
+   VADA_REPORT_EMAIL or the binding is missing, and never throws. */
+async function sendReportEmail(env, alert) {
+  const recipient = cleanText(env.VADA_REPORT_EMAIL || "");
+  if (!recipient) return;
+  if (!isEmailAddress(recipient)) {
+    console.warn("Report email skipped: VADA_REPORT_EMAIL is not a valid email address.");
+    return;
+  }
+  if (!env.REPORT_EMAIL || typeof env.REPORT_EMAIL.send !== "function") {
+    console.warn("Report email skipped: the REPORT_EMAIL send_email binding is missing.");
+    return;
+  }
+  try {
+    await env.REPORT_EMAIL.send({
+      from: reportFromAddress(env.VADA_REPORT_FROM),
+      to: recipient,
+      replyTo: recipient,
+      subject: alert.subject,
+      text: alert.text
+    });
+  } catch (err) {
+    const code = err && err.code ? err.code + ": " : "";
+    console.warn("Report email failed:", code + (err && err.message ? err.message : err));
+  }
+}
+
+/* Email and webhook are optional and independent. Each channel catches its
+   own errors, so one failing never blocks the other or the report itself. */
+async function notifyReport(env, payload) {
+  const alert = buildReportAlert(payload);
+  const jobs = [];
+  const webhook = String(env.VADA_REPORT_WEBHOOK || "").trim();
+  if (webhook) jobs.push(sendReportWebhook(webhook, alert, payload));
+  if (env.VADA_REPORT_EMAIL) jobs.push(sendReportEmail(env, alert));
+  if (jobs.length) await Promise.allSettled(jobs);
 }
 
 /* ---------- D1 helpers ---------- */
@@ -681,7 +814,9 @@ async function handleReviewReport(req, env, ctx, url, now) {
   if (!(await allowWrite(env, "report", ipHash, LIMITS.reviewReports, now))) {
     return jsonError(429, "Too many reports from this network today. Try again tomorrow.");
   }
-  const review = await env.DB.prepare("SELECT id, voter_id, stall_id FROM reviews WHERE id = ?").bind(reviewId).first();
+  const review = await env.DB.prepare("SELECT id, voter_id, stall_id, body FROM reviews WHERE id = ?")
+    .bind(reviewId)
+    .first();
   if (!review) return jsonError(404, "That review is no longer there.");
 
   const existing = await getVoter(env, req);
@@ -698,7 +833,15 @@ async function handleReviewReport(req, env, ctx, url, now) {
     .run();
   if (changesOf(info)) {
     console.log(`Review report received: review #${reviewId} (stall: ${review.stall_id}).`);
-    ctx.waitUntil(notifyReport(env, { type: "review", reviewId, stallId: review.stall_id }));
+    ctx.waitUntil(
+      notifyReport(env, {
+        type: "review",
+        reviewId,
+        stallId: review.stall_id,
+        stallName: STALL_NAMES[review.stall_id] || review.stall_id,
+        reviewText: review.body
+      })
+    );
   }
   const snap = await buildSnapshot(env, resolved.voter.id);
   snap.reported = reviewId;
@@ -737,7 +880,15 @@ async function handleStallReport(req, env, ctx, url, now) {
   const changed = changesOf(info);
   if (changed) {
     console.log(`Stall report received: ${stallId} (${reason}).`);
-    ctx.waitUntil(notifyReport(env, { type: "stall", stallId, reason, details }));
+    ctx.waitUntil(
+      notifyReport(env, {
+        type: "stall",
+        stallId,
+        stallName: STALL_NAMES[stallId] || stallId,
+        reason,
+        details
+      })
+    );
   }
   return json({ ok: true, already: changed === 0 }, 200, cookieHeader(resolved, url));
 }
@@ -886,7 +1037,7 @@ async function handlePinReport(req, env, ctx, url, now) {
   const body = parsed.body;
   const pinId = typeof body.pinId === "string" ? body.pinId : "";
   const pin = pinId
-    ? await env.DB.prepare("SELECT id, voter_id, name FROM community_pins WHERE id = ?").bind(pinId).first()
+    ? await env.DB.prepare("SELECT id, voter_id, name, area, note FROM community_pins WHERE id = ?").bind(pinId).first()
     : null;
   if (!pin) return jsonError(404, "That pin is no longer there.");
   const reason = typeof body.reason === "string" ? body.reason : "";
@@ -918,7 +1069,17 @@ async function handlePinReport(req, env, ctx, url, now) {
   const changed = changesOf(info);
   if (changed) {
     console.log(`Pin report received: ${pinId} (${reason}).`);
-    ctx.waitUntil(notifyReport(env, { type: "pin", pinId, pinName: pin.name, reason, details }));
+    ctx.waitUntil(
+      notifyReport(env, {
+        type: "pin",
+        pinId,
+        pinName: pin.name,
+        pinArea: pin.area,
+        pinNote: pin.note,
+        reason,
+        details
+      })
+    );
   }
   return json({ ok: true, already: changed === 0 }, 200, cookieHeader(resolved, url));
 }

@@ -10,6 +10,13 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api", "/api/*"]
   },
+  // Report alert emails use Cloudflare Email Service through this binding.
+  // Set VADA_REPORT_EMAIL (verified destination address) as a Worker secret.
+  "send_email": [
+    {
+      "name": "REPORT_EMAIL"
+    }
+  ],
   "d1_databases": [
     {
       "binding": "DB",
