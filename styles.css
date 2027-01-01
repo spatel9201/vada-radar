@@ -1833,6 +1833,10 @@ button {
 .hit-item:hover {
   background: #f5e9d4;
 }
+a.hit-item {
+  color: inherit;
+  text-decoration: none;
+}
 .hit-item.is-active {
   background: var(--yellow-soft);
 }

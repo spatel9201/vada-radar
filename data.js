@@ -1,6 +1,8 @@
 /* Vada Radar — curated Mumbai and MMR data.
    Curated stalls were checked in December 2026 against public food guides and listings.
-   Map pins are approximate. Always check hours and location before you travel. */
+   Map pins are approximate. Always check hours and location before you travel.
+   If you add, rename or remove a stall, update catalog.js (Worker API) and the static
+   hit list in index.html (search engines and no-JS visitors) to match. */
 window.VADA_DATA = {
   bounds: { south: 18.85, west: 72.72, north: 19.55, east: 73.3 },
   landmarks: [

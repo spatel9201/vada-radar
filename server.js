@@ -395,6 +395,7 @@ function json(data, status = 200, extraHeaders = {}) {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
+    "X-Robots-Tag": "noindex",
     ...extraHeaders
   };
   return new Response(JSON.stringify(data), { status, headers });
@@ -1046,6 +1047,8 @@ const MIME = {
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
+  ".xml": "application/xml; charset=utf-8",
+  ".txt": "text/plain; charset=utf-8",
   ".webmanifest": "application/manifest+json; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
@@ -1066,7 +1069,9 @@ const PUBLIC_FILES = new Set([
   "/rankings.css",
   "/app.js",
   "/rankings.js",
-  "/data.js"
+  "/data.js",
+  "/robots.txt",
+  "/sitemap.xml"
 ]);
 const PUBLIC_ASSET_EXTS = new Set([".css", ".js", ".svg", ".png", ".ico", ".woff2"]);
 

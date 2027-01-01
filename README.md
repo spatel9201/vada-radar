@@ -94,9 +94,17 @@ Free plan limits (check Cloudflare for current numbers): the Workers free plan i
 
 ## What is public
 
-Static file serving by `server.js` is an allowlist: only the eight site files (`index.html`, `rankings.html`, `manifest.webmanifest`, `styles.css`, `rankings.css`, `app.js`, `rankings.js`, `data.js`) and known web assets under `assets/` can be fetched. `server.js`, `moderate.js`, the database, docs and dotfiles return 404. `/rankings/` redirects to `/rankings` so relative assets load.
+Static file serving by `server.js` is an allowlist: only the ten site files (`index.html`, `rankings.html`, `manifest.webmanifest`, `styles.css`, `rankings.css`, `app.js`, `rankings.js`, `data.js`, `robots.txt`, `sitemap.xml`) and known web assets under `assets/` can be fetched. `server.js`, `moderate.js`, the database, docs and dotfiles return 404. `/rankings/` redirects to `/rankings` so relative assets load.
 
-On Cloudflare, `.assetsignore` limits the upload to the same eight site files plus `assets/`. `server.js`, `worker.js`, `catalog.js`, `moderate.js`, `migrations/`, `package.json`, `wrangler.jsonc`, the README, dotfiles and database files are not uploaded, so they cannot be fetched from <https://vadaradar.com/>.
+On Cloudflare, `.assetsignore` limits the upload to the same ten site files plus `assets/`. `server.js`, `worker.js`, `catalog.js`, `moderate.js`, `migrations/`, `package.json`, `wrangler.jsonc`, the README, dotfiles and database files are not uploaded, so they cannot be fetched from <https://vadaradar.com/>.
+
+## Search engines
+
+`robots.txt` lets search engines crawl the site. API responses carry `X-Robots-Tag: noindex`, so they are not indexed as pages. `sitemap.xml` lists the two indexable pages: `/` and `/rankings`. Both pages have canonical links, Open Graph and Twitter card tags (with the app icon as the preview image) and schema.org structured data. Community pins and stall deep links (`/?stall=<id>`, `/rankings?stall=<id>`) point their canonical URL to the main page.
+
+The hit list in `index.html` includes a static copy of the curated stalls (name, area, must-try) so search engines and no-JS visitors can read it. `app.js` replaces it with the live list on load. Update that list when you add or rename a stall in `data.js`.
+
+After a deploy, submit `https://vadaradar.com/sitemap.xml` in Google Search Console and Bing Webmaster Tools to help the pages get indexed. The site does not verify itself with either service; add the domain there yourself.
 
 ## How the tally stays fair
 
@@ -182,6 +190,7 @@ Report alerts are optional and independent: set `VADA_REPORT_WEBHOOK` for a webh
 | `index.html`, `styles.css`, `app.js` | Map page |
 | `rankings.html`, `rankings.css`, `rankings.js` | Live ranking page |
 | `data.js` | Shared stall data and best-part tags (used by browser, Bun server and CLI) |
+| `robots.txt`, `sitemap.xml` | Crawl rules and the list of indexable pages for search engines |
 | `manifest.webmanifest`, `assets/icons/` | Home-screen app info and PNG icons rendered from `assets/icons/icon.svg` (iOS and Android) |
 | `assets/` | Fonts, Leaflet, favicons and icons (all local; only map tiles come from OpenStreetMap). `assets/favicon.svg` and the 32 px and 16 px PNG tab icons use the same vada pav glyph as `assets/icons/icon.svg`; update them together |
 | `wrangler.jsonc`, `.assetsignore` | Cloudflare Worker config (static assets + D1 binding) and upload exclusions |

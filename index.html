@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-IN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,10 +9,57 @@
   <link rel="canonical" href="https://vadaradar.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Vada Radar">
+  <meta property="og:locale" content="en_IN">
   <meta property="og:title" content="Vada Radar — Find your nearest vada pav in Mumbai">
   <meta property="og:description" content="A fun, free Mumbai vada pav locator. Find the nearest hand-picked stall, browse 40+ favourites across Mumbai and MMR, and pin your own discoveries.">
   <meta property="og:url" content="https://vadaradar.com/">
+  <meta property="og:image" content="https://vadaradar.com/assets/icons/icon-512.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="512">
+  <meta property="og:image:height" content="512">
+  <meta property="og:image:alt" content="Vada Radar icon: a vada pav with green and dry garlic chutney on a yellow background">
   <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Vada Radar — Find your nearest vada pav in Mumbai">
+  <meta name="twitter:description" content="A fun, free Mumbai vada pav locator. Find the nearest hand-picked stall, browse 40+ favourites across Mumbai and MMR, and pin your own discoveries.">
+  <meta name="twitter:image" content="https://vadaradar.com/assets/icons/icon-512.png">
+  <meta name="twitter:image:alt" content="Vada Radar icon: a vada pav with green and dry garlic chutney on a yellow background">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://vadaradar.com/#website",
+        "url": "https://vadaradar.com/",
+        "name": "Vada Radar",
+        "description": "A fun, free Mumbai vada pav locator. Find the nearest hand-picked stall, browse 40+ favourites across Mumbai and MMR, and pin your own discoveries.",
+        "inLanguage": "en-IN",
+        "publisher": { "@id": "https://vadaradar.com/#organization" }
+      },
+      {
+        "@type": "Organization",
+        "@id": "https://vadaradar.com/#organization",
+        "name": "Vada Radar",
+        "url": "https://vadaradar.com/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://vadaradar.com/assets/icons/icon-512.png",
+          "width": 512,
+          "height": 512
+        }
+      },
+      {
+        "@type": "WebPage",
+        "@id": "https://vadaradar.com/#webpage",
+        "url": "https://vadaradar.com/",
+        "name": "Vada Radar — Find your nearest vada pav in Mumbai",
+        "description": "A fun, free Mumbai vada pav locator. Find the nearest hand-picked stall, browse 40+ favourites across Mumbai and MMR, and pin your own discoveries.",
+        "isPartOf": { "@id": "https://vadaradar.com/#website" },
+        "inLanguage": "en-IN"
+      }
+    ]
+  }
+  </script>
   <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="assets/favicon-16.png" sizes="16x16" type="image/png">
   <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
@@ -436,7 +483,56 @@
             </div>
 
             <div class="hit-scroll" id="hitScroll">
-              <div class="hit-list" id="hitList"></div>
+              <!-- Static list for search engines and no-JS visitors. app.js replaces it with the live list on load. Keep it in sync with the stalls in data.js. -->
+              <div class="hit-list" id="hitList">
+                <a class="hit-item" href="/?stall=ashok"><span class="hit-rank">01</span><span class="hit-main"><span class="hit-name">Ashok Vada Pav</span><span class="hit-meta"><span class="hit-area">Dadar West</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Chura pav</em></span></span></a>
+                <a class="hit-item" href="/?stall=aram"><span class="hit-rank">02</span><span class="hit-main"><span class="hit-name">Aram Vada Pav</span><span class="hit-meta"><span class="hit-area">Fort</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Butter-grilled cheese vada pav</em></span></span></a>
+                <a class="hit-item" href="/?stall=cto"><span class="hit-rank">03</span><span class="hit-main"><span class="hit-name">CTO Vada Pav</span><span class="hit-meta"><span class="hit-area">Fort</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Classic with fiery garlic chutney</em></span></span></a>
+                <a class="hit-item" href="/?stall=soam"><span class="hit-rank">04</span><span class="hit-main"><span class="hit-name">Soam</span><span class="hit-meta"><span class="hit-area">Chowpatty</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Khopoli batata vada plate</em></span></span></a>
+                <a class="hit-item" href="/?stall=vinay"><span class="hit-rank">05</span><span class="hit-main"><span class="hit-name">Vinay Health Home</span><span class="hit-meta"><span class="hit-area">Girgaon</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Batata vada + kothimbir vadi</em></span></span></a>
+                <a class="hit-item" href="/?stall=panshikar"><span class="hit-rank">06</span><span class="hit-main"><span class="hit-name">Panshikar Aahar</span><span class="hit-meta"><span class="hit-area">Girgaon</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Vada pav + mawa modak</em></span></span></a>
+                <a class="hit-item" href="/?stall=panshikar-vileparle"><span class="hit-rank">07</span><span class="hit-main"><span class="hit-name">Panshikar Sweets &amp; Snacks</span><span class="hit-meta"><span class="hit-area">Vile Parle East</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Vada pav + mawa modak</em></span></span></a>
+                <a class="hit-item" href="/?stall=panshikar-ghatkopar"><span class="hit-rank">08</span><span class="hit-main"><span class="hit-name">Panshikar Tasteaurant</span><span class="hit-meta"><span class="hit-area">Ghatkopar East</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Vada pav + mawa modak</em></span></span></a>
+                <a class="hit-item" href="/?stall=borkar"><span class="hit-rank">09</span><span class="hit-main"><span class="hit-name">Borkar Vada Pav</span><span class="hit-meta"><span class="hit-area">Girgaon</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Classic vada pav</em></span></span></a>
+                <a class="hit-item" href="/?stall=ladusamrat"><span class="hit-rank">10</span><span class="hit-main"><span class="hit-name">Mumbai Ladu Samrat</span><span class="hit-meta"><span class="hit-area">Lalbaug</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Vada pav + piyush</em></span></span></a>
+                <a class="hit-item" href="/?stall=graduate"><span class="hit-rank">11</span><span class="hit-main"><span class="hit-name">Graduate Vada Pav</span><span class="hit-meta"><span class="hit-area">Byculla</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Toasted vada pav with thecha</em></span></span></a>
+                <a class="hit-item" href="/?stall=graduate-byculla-east"><span class="hit-rank">12</span><span class="hit-main"><span class="hit-name">Graduate Vada Pav</span><span class="hit-meta"><span class="hit-area">Byculla East</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Toasted vada pav with thecha</em></span></span></a>
+                <a class="hit-item" href="/?stall=bhatti"><span class="hit-rank">13</span><span class="hit-main"><span class="hit-name">Shree Vithal Vadapav (Bhatti)</span><span class="hit-meta"><span class="hit-area">Sewri</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Wood-fired bhatti vada pav</em></span></span></a>
+                <a class="hit-item" href="/?stall=manchekar"><span class="hit-rank">14</span><span class="hit-main"><span class="hit-name">Manchekar Vadapav Center</span><span class="hit-meta"><span class="hit-area">Worli</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Hot classic, newspaper-wrapped</em></span></span></a>
+                <a class="hit-item" href="/?stall=shreekrishna_dadar"><span class="hit-rank">15</span><span class="hit-main"><span class="hit-name">Shree Krishna Batatawada</span><span class="hit-meta"><span class="hit-area">Dadar West</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Batata vada + patti samosa</em></span></span></a>
+                <a class="hit-item" href="/?stall=aaswad"><span class="hit-rank">16</span><span class="hit-main"><span class="hit-name">Aaswad Upahar &amp; Mithai Gruh</span><span class="hit-meta"><span class="hit-area">Dadar West</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Vada pav in a takeaway box</em></span></span></a>
+                <a class="hit-item" href="/?stall=mamakane"><span class="hit-rank">17</span><span class="hit-main"><span class="hit-name">Mama Kane's Swatchha Upahar Griha</span><span class="hit-meta"><span class="hit-area">Dadar West</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Batata vada, old-school style</em></span></span></a>
+                <a class="hit-item" href="/?stall=shivtirth"><span class="hit-rank">18</span><span class="hit-main"><span class="hit-name">Shivtirth Vadapav (Vasaikar)</span><span class="hit-meta"><span class="hit-area">Shivaji Park</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Aloo bhajiya pav</em></span></span></a>
+                <a class="hit-item" href="/?stall=shankar"><span class="hit-rank">19</span><span class="hit-main"><span class="hit-name">Shankar Vada Pav (Bandra King)</span><span class="hit-meta"><span class="hit-area">Bandra West</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Masala vada pav + moong bhajiya</em></span></span></a>
+                <a class="hit-item" href="/?stall=shreekrishna_bandra"><span class="hit-rank">20</span><span class="hit-main"><span class="hit-name">Shree Krishna Fast Food</span><span class="hit-meta"><span class="hit-area">Bandra East</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Ghaati masala vada pav</em></span></span></a>
+                <a class="hit-item" href="/?stall=anand"><span class="hit-rank">21</span><span class="hit-main"><span class="hit-name">Anand Stall</span><span class="hit-meta"><span class="hit-area">Juhu</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Butter vada pav</em></span></span></a>
+                <a class="hit-item" href="/?stall=shivaji_vileparle"><span class="hit-rank">22</span><span class="hit-main"><span class="hit-name">Shivaji Vada Pav</span><span class="hit-meta"><span class="hit-area">Vile Parle West</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Cheese schezwan vada pav</em></span></span></a>
+                <a class="hit-item" href="/?stall=babu"><span class="hit-rank">23</span><span class="hit-main"><span class="hit-name">Babu Vada Pav</span><span class="hit-meta"><span class="hit-area">Vile Parle East</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Patti samosa + kothimbir vadi</em></span></span></a>
+                <a class="hit-item" href="/?stall=babu-chakala"><span class="hit-rank">24</span><span class="hit-main"><span class="hit-name">Babu Vada Pav</span><span class="hit-meta"><span class="hit-area">Chakala</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Patti samosa + kothimbir vadi</em></span></span></a>
+                <a class="hit-item" href="/?stall=babu-midc"><span class="hit-rank">25</span><span class="hit-main"><span class="hit-name">Babu Vada Pav</span><span class="hit-meta"><span class="hit-area">Andheri East</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Patti samosa + kothimbir vadi</em></span></span></a>
+                <a class="hit-item" href="/?stall=jaimaharashtra"><span class="hit-rank">26</span><span class="hit-main"><span class="hit-name">Jai Maharashtra Vada Pav</span><span class="hit-meta"><span class="hit-area">Andheri West</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Aloo vada pav with garlic chutney</em></span></span></a>
+                <a class="hit-item" href="/?stall=lataz"><span class="hit-rank">27</span><span class="hit-main"><span class="hit-name">Lataz Vadapav</span><span class="hit-meta"><span class="hit-area">Andheri East</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Butter vada pav</em></span></span></a>
+                <a class="hit-item" href="/?stall=lataz-chakala"><span class="hit-rank">28</span><span class="hit-main"><span class="hit-name">Lataz Vadapav</span><span class="hit-meta"><span class="hit-area">Chakala</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Butter vada pav</em></span></span></a>
+                <a class="hit-item" href="/?stall=lataz-marol"><span class="hit-rank">29</span><span class="hit-main"><span class="hit-name">Lataz Vadapav</span><span class="hit-meta"><span class="hit-area">Marol MIDC</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Butter vada pav</em></span></span></a>
+                <a class="hit-item" href="/?stall=sapre"><span class="hit-rank">30</span><span class="hit-main"><span class="hit-name">Sapre &amp; Sons</span><span class="hit-meta"><span class="hit-area">Goregaon West</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Batata vada + kothimbir vadi</em></span></span></a>
+                <a class="hit-item" href="/?stall=mmmithaiwala"><span class="hit-rank">31</span><span class="hit-main"><span class="hit-name">MM Mithaiwala</span><span class="hit-meta"><span class="hit-area">Malad West</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Vada pav + Punjabi lassi</em></span></span></a>
+                <a class="hit-item" href="/?stall=kaka"><span class="hit-rank">32</span><span class="hit-main"><span class="hit-name">Kaka Vadapav</span><span class="hit-meta"><span class="hit-area">Kandivali West</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Vada pav + moong vada</em></span></span></a>
+                <a class="hit-item" href="/?stall=mangesh"><span class="hit-rank">33</span><span class="hit-main"><span class="hit-name">Mangesh Vada Pav</span><span class="hit-meta"><span class="hit-area">Borivali West</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Vada pav with green thecha</em></span></span></a>
+                <a class="hit-item" href="/?stall=pipasa"><span class="hit-rank">34</span><span class="hit-main"><span class="hit-name">Pipasa</span><span class="hit-meta"><span class="hit-area">Borivali West</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Vada pav + Punjabi lassi</em></span></span></a>
+                <a class="hit-item" href="/?stall=bhau"><span class="hit-rank">35</span><span class="hit-main"><span class="hit-name">Bhau Vada Pav</span><span class="hit-meta"><span class="hit-area">Bhandup West</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Jumbo vada pav</em></span></span></a>
+                <a class="hit-item" href="/?stall=bhau-mulund"><span class="hit-rank">36</span><span class="hit-main"><span class="hit-name">Bhau Vada Pav</span><span class="hit-meta"><span class="hit-area">Mulund West</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Jumbo vada pav</em></span></span></a>
+                <a class="hit-item" href="/?stall=bhau-ghatkopar"><span class="hit-rank">37</span><span class="hit-main"><span class="hit-name">Bhau Vada Pav</span><span class="hit-meta"><span class="hit-area">Ghatkopar West</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Jumbo vada pav</em></span></span></a>
+                <a class="hit-item" href="/?stall=kalidas"><span class="hit-rank">38</span><span class="hit-main"><span class="hit-name">Famous Masala Vada Pav (Kalidas)</span><span class="hit-meta"><span class="hit-area">Mulund West</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Masala vada pav</em></span></span></a>
+                <a class="hit-item" href="/?stall=laxman"><span class="hit-rank">39</span><span class="hit-main"><span class="hit-name">Laxman's Om Vada Pav</span><span class="hit-meta"><span class="hit-area">Ghatkopar East</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Butter vada pav or Jain vada pav</em></span></span></a>
+                <a class="hit-item" href="/?stall=nandu"><span class="hit-rank">40</span><span class="hit-main"><span class="hit-name">Nandu (Aunty) Vada Pav</span><span class="hit-meta"><span class="hit-area">Chembur</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Vada pav + moong bhajiya</em></span></span></a>
+                <a class="hit-item" href="/?stall=kulswami"><span class="hit-rank">41</span><span class="hit-main"><span class="hit-name">Kulswami Vadapav Shop</span><span class="hit-meta"><span class="hit-area">Chunabhatti</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Jumbo vada pav or Jain vada pav</em></span></span></a>
+                <a class="hit-item" href="/?stall=vadapavcafe"><span class="hit-rank">42</span><span class="hit-main"><span class="hit-name">Vadapav Cafe (Shirke Vadapav)</span><span class="hit-meta"><span class="hit-area">Kurla West</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Butter vada pav</em></span></span></a>
+                <a class="hit-item" href="/?stall=gajanan-thane"><span class="hit-rank">43</span><span class="hit-main"><span class="hit-name">Gajanan Vada Pav</span><span class="hit-meta"><span class="hit-area">Thane West</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Vada pav with yellow besan chutney</em></span></span></a>
+                <a class="hit-item" href="/?stall=kunjvihar"><span class="hit-rank">44</span><span class="hit-main"><span class="hit-name">Kunj Vihar Restaurant &amp; Sweets</span><span class="hit-meta"><span class="hit-area">Thane West</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Jumbo vada pav</em></span></span></a>
+                <a class="hit-item" href="/?stall=rajmata-thane"><span class="hit-rank">45</span><span class="hit-main"><span class="hit-name">Rajmata Vadapav Center</span><span class="hit-meta"><span class="hit-area">Thane West</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Vada pav with yellow dal chutney</em></span></span></a>
+                <a class="hit-item" href="/?stall=khidki-kalyan"><span class="hit-rank">46</span><span class="hit-main"><span class="hit-name">Khidki Vada</span><span class="hit-meta"><span class="hit-area">Kalyan West</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Classic vada pav</em></span></span></a>
+                <a class="hit-item" href="/?stall=paresh-virar"><span class="hit-rank">47</span><span class="hit-main"><span class="hit-name">Shree Sadguru Krupa - Paresh Vada Pav Center</span><span class="hit-meta"><span class="hit-area">Virar West</span> <span class="hit-dot" aria-hidden="true">•</span> <em class="hit-try">Classic vada pav</em></span></span></a>
+              </div>
             </div>
 
             <div class="list-foot">

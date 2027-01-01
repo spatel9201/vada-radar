@@ -1,0 +1,7 @@
+# Vada Radar — https://vadaradar.com
+# Search engines may crawl the site. API responses send X-Robots-Tag: noindex.
+
+User-agent: *
+Allow: /
+
+Sitemap: https://vadaradar.com/sitemap.xml
